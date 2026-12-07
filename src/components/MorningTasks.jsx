@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Card from './Card.jsx';
+import PainPicker from './ui/PainPicker.jsx';
 import { plan } from '../plan/index.js';
 import { upsertBodyEntry, setMeta } from '../db/index.js';
 
@@ -44,25 +45,13 @@ export function WeighIn({ today, entry }) {
 }
 
 export function MorningKnee({ today, entry }) {
-  const [v, setV] = useState(entry?.kneePainMorning ?? 0);
-  useEffect(() => { if (entry?.kneePainMorning != null) setV(entry.kneePainMorning); }, [entry?.kneePainMorning]);
-  const done = entry?.kneePainMorning != null;
+  const v = entry?.kneePainMorning ?? null;
   const commit = (val) => upsertBodyEntry(today, { kneePainMorning: Number(val) });
 
   return (
-    <Card className={done ? 'done' : ''}>
-      <div className="row between">
-        <h3>כאב ברך בבוקר</h3>
-        <b className="big">{v}/10</b>
-      </div>
-      <input type="range" min="0" max="10" step="1" value={v} className="slider" aria-label="כאב ברך בבוקר"
-        onChange={(e) => setV(Number(e.target.value))}
-        onPointerUp={(e) => commit(e.target.value)}
-        onKeyUp={(e) => commit(e.target.value)}
-        onTouchEnd={(e) => commit(e.target.value)} />
-      <div className="row between small muted"><span>0 · אין כאב</span><span>10 · חזק מאוד</span></div>
-      {!done && <button className="btn block" onClick={() => commit(v)}>שמירה ({v}/10)</button>}
-      {done && <p className="small muted">נשמר. אפשר לשנות בגרירה.</p>}
+    <Card className={v != null ? 'done' : ''}>
+      <PainPicker label="כאב ברך בבוקר" value={v} onChange={commit} />
+      {v != null && <p className="small muted">נשמר. אפשר לשנות בלחיצה.</p>}
     </Card>
   );
 }

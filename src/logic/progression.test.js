@@ -95,6 +95,7 @@ describe('exerciseHistory', () => {
     const h = exerciseHistory('bench', sessions);
     expect(h.map((x) => x.date)).toEqual(['2026-12-07', '2026-12-09']);
     expect(h[0].sets).toHaveLength(1);
+    expect(h[0].planWeek).toBe(2); // derived from the date, not a stored field
     expect(exerciseHistory('bench', sessions, { excludeSessionId: 2 })).toHaveLength(1);
   });
 });

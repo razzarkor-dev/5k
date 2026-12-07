@@ -1,5 +1,6 @@
 // Strength progression: double progression, knee adjustment, plateau detection.
 import { plan } from '../plan/index.js';
+import { planWeek } from './schedule.js';
 
 const RULES = plan.rules;
 
@@ -15,7 +16,9 @@ export function exerciseHistory(exerciseId, sessions, { excludeSessionId } = {})
     .filter((s) => s.id !== excludeSessionId)
     .map((s) => ({
       date: s.date,
-      planWeek: s.planWeek,
+      // Derived from the date, not the stored field: the plan moved by a week in v2,
+      // so records saved before the change carry the old numbering.
+      planWeek: planWeek(s.date),
       sessionId: s.id,
       kneePainDuring: s.kneePainDuring,
       sets: (s.sets || []).filter((x) => x.exerciseId === exerciseId && x.done),

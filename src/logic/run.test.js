@@ -3,17 +3,18 @@ import { runProgressGate } from './runGate.js';
 import { buildSegments, continuousRunMin, totalRunMin, describeRun, timerPosition } from './runPlan.js';
 
 describe('runProgressGate', () => {
-  const run = (date, pain) => ({ date, planWeek: 3, kneePainDuring: pain });
+  // 8.12.2026 is in plan week 2. Stored planWeek is ignored (old records use pre-v2 numbering).
+  const run = (date, pain) => ({ date, planWeek: 99, kneePainDuring: pain });
 
   it('no runs → null', () => {
-    expect(runProgressGate(3, [], [])).toBeNull();
+    expect(runProgressGate(2, [], [])).toBeNull();
   });
   it('pain during a run > 3 → suggest repeating', () => {
-    const a = runProgressGate(3, [run('2026-12-08', 4)], []);
-    expect(a).toMatchObject({ id: 'runGate-w3', action: 'repeatRunWeek' });
+    const a = runProgressGate(2, [run('2026-12-08', 4)], []);
+    expect(a).toMatchObject({ id: 'runGate-w2', action: 'repeatRunWeek' });
   });
   it('pain of exactly 3 is fine', () => {
-    expect(runProgressGate(3, [run('2026-12-08', 3)], [])).toBeNull();
+    expect(runProgressGate(2, [run('2026-12-08', 3)], [])).toBeNull();
   });
   it('next-morning pain above the previous 7-day average → suggest', () => {
     const body = [
@@ -22,17 +23,17 @@ describe('runProgressGate', () => {
       { date: '2026-12-07', kneePainMorning: 2 },
       { date: '2026-12-09', kneePainMorning: 3 },
     ];
-    expect(runProgressGate(3, [run('2026-12-08', 1)], body)).not.toBeNull();
+    expect(runProgressGate(2, [run('2026-12-08', 1)], body)).not.toBeNull();
   });
   it('next-morning pain at or below the average → no alert', () => {
     const body = [
       { date: '2026-12-07', kneePainMorning: 2 },
       { date: '2026-12-09', kneePainMorning: 2 },
     ];
-    expect(runProgressGate(3, [run('2026-12-08', 1)], body)).toBeNull();
+    expect(runProgressGate(2, [run('2026-12-08', 1)], body)).toBeNull();
   });
   it('only looks at the requested week', () => {
-    expect(runProgressGate(4, [run('2026-12-08', 6)], [])).toBeNull();
+    expect(runProgressGate(3, [run('2026-12-08', 6)], [])).toBeNull();
   });
 });
 

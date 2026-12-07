@@ -80,6 +80,7 @@ function MainCard({ tp }) {
           {m.done && <span className="tag">✓ בוצע</span>}
         </div>
         <p className="big">{describeRun(run)}</p>
+        {run?.note && <p className="small">{run.note}</p>}
         <p className="muted small">
           כולל 5 דק' חימום ו-5 דק' קירור בהליכה
           {m.runWeek && m.runWeek !== tp.week ? ` · שבוע ריצה ${m.runWeek} (חזרה על שבוע)` : ''}

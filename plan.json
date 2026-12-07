@@ -1,9 +1,9 @@
 {
   "version": 1,
   "name": "5k",
-  "startDate": "2026-11-23",
+  "startDate": "2026-11-30",
   "raceDate": "2027-02-26",
-  "weeks": 14,
+  "weeks": 13,
   "rules": {
     "painMaxDuring": 3,
     "progression": "double",
@@ -151,11 +151,11 @@
       "name": "הורדת עומס ומרוץ",
       "weeks": [
         13,
-        14
+        13
       ],
       "sets": 2,
       "effort": "6/10",
-      "note": "שבוע 14: רק A בשני"
+      "note": "רק אימון A בשני, בלי רגליים כבדות"
     }
   ],
   "workouts": {
@@ -529,7 +529,7 @@
   "runWeeks": [
     {
       "week": 1,
-      "startDate": "2026-11-23",
+      "startDate": "2026-11-30",
       "tuesday": {
         "type": "intervals",
         "reps": 8,
@@ -547,7 +547,7 @@
     },
     {
       "week": 2,
-      "startDate": "2026-11-30",
+      "startDate": "2026-12-07",
       "tuesday": {
         "type": "intervals",
         "reps": 6,
@@ -565,7 +565,7 @@
     },
     {
       "week": 3,
-      "startDate": "2026-12-07",
+      "startDate": "2026-12-14",
       "tuesday": {
         "type": "intervals",
         "reps": 5,
@@ -583,7 +583,7 @@
     },
     {
       "week": 4,
-      "startDate": "2026-12-14",
+      "startDate": "2026-12-21",
       "tuesday": {
         "type": "intervals",
         "reps": 4,
@@ -601,7 +601,7 @@
     },
     {
       "week": 5,
-      "startDate": "2026-12-21",
+      "startDate": "2026-12-28",
       "tuesday": {
         "type": "intervals",
         "reps": 4,
@@ -619,7 +619,7 @@
     },
     {
       "week": 6,
-      "startDate": "2026-12-28",
+      "startDate": "2027-01-04",
       "tuesday": {
         "type": "intervals",
         "reps": 3,
@@ -637,7 +637,7 @@
     },
     {
       "week": 7,
-      "startDate": "2027-01-04",
+      "startDate": "2027-01-11",
       "tuesday": {
         "type": "intervals",
         "reps": 3,
@@ -655,7 +655,7 @@
     },
     {
       "week": 8,
-      "startDate": "2027-01-11",
+      "startDate": "2027-01-18",
       "tuesday": {
         "type": "intervals",
         "reps": 2,
@@ -673,7 +673,7 @@
     },
     {
       "week": 9,
-      "startDate": "2027-01-18",
+      "startDate": "2027-01-25",
       "tuesday": {
         "type": "intervals",
         "reps": 2,
@@ -690,7 +690,7 @@
     },
     {
       "week": 10,
-      "startDate": "2027-01-25",
+      "startDate": "2027-02-01",
       "tuesday": {
         "type": "intervals",
         "reps": 2,
@@ -707,7 +707,7 @@
     },
     {
       "week": 11,
-      "startDate": "2027-02-01",
+      "startDate": "2027-02-08",
       "tuesday": {
         "type": "continuous",
         "runMin": 20,
@@ -723,7 +723,7 @@
     },
     {
       "week": 12,
-      "startDate": "2027-02-08",
+      "startDate": "2027-02-15",
       "tuesday": {
         "type": "continuous",
         "runMin": 20,
@@ -732,29 +732,14 @@
       "saturday": {
         "type": "timeTrial",
         "distanceKm": 5,
-        "label": "ניסיון 5 ק\"מ עם שעון"
+        "label": "ניסיון 5 ק\"מ עם שעון",
+        "note": "קצב נוח, לא על מלא – 6 ימים לפני המרוץ"
       },
       "warmupWalkMin": 5,
       "cooldownWalkMin": 5
     },
     {
       "week": 13,
-      "startDate": "2027-02-15",
-      "tuesday": {
-        "type": "continuous",
-        "runMin": 25,
-        "label": "רציף"
-      },
-      "saturday": {
-        "type": "continuous",
-        "runMin": 20,
-        "label": "קל"
-      },
-      "warmupWalkMin": 5,
-      "cooldownWalkMin": 5
-    },
-    {
-      "week": 14,
       "startDate": "2027-02-22",
       "tuesday": {
         "type": "continuous",

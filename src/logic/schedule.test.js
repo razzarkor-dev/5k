@@ -5,19 +5,20 @@ const done = (date, workoutId) => ({ date, workoutId, finished: true, sets: [{ d
 
 describe('planWeek', () => {
   it('is 0 before the start', () => {
-    expect(planWeek('2026-11-22')).toBe(0);
+    expect(planWeek('2026-11-29')).toBe(0);
   });
-  it('week 1 starts on Monday 23.11.2026 and ends Sunday', () => {
-    expect(planWeek('2026-11-23')).toBe(1);
-    expect(planWeek('2026-11-29')).toBe(1);
-    expect(planWeek('2026-11-30')).toBe(2);
+  it('week 1 starts on Monday 30.11.2026 and ends Sunday', () => {
+    expect(planWeek('2026-11-30')).toBe(1);
+    expect(planWeek('2026-12-06')).toBe(1);
   });
-  it('7.12.2026 is week 3', () => {
-    expect(planWeek('2026-12-07')).toBe(3);
+  it('7.12.2026 is week 2, 14.12 is week 3', () => {
+    expect(planWeek('2026-12-07')).toBe(2);
+    expect(planWeek('2026-12-14')).toBe(3);
   });
-  it('race day is in week 14, the day after is done', () => {
-    expect(planWeek('2027-02-26')).toBe(14);
-    expect(planWeek('2027-02-27')).toBe(PLAN_DONE);
+  it('22.2.2027 is week 13, race day too, 28.2.2027 is done', () => {
+    expect(planWeek('2027-02-22')).toBe(13);
+    expect(planWeek('2027-02-26')).toBe(13);
+    expect(planWeek('2027-02-28')).toBe(PLAN_DONE);
   });
 });
 
@@ -26,7 +27,8 @@ describe('phaseFor', () => {
     expect(phaseFor(1).id).toBe('return');
     expect(phaseFor(5).id).toBe('build');
     expect(phaseFor(10).id).toBe('peak');
-    expect(phaseFor(14).id).toBe('taper');
+    expect(phaseFor(12).id).toBe('peak');
+    expect(phaseFor(13).id).toBe('taper');
   });
   it('detects deload weeks with 2 sets', () => {
     expect(phaseFor(4).isDeload).toBe(true);
@@ -40,7 +42,7 @@ describe('phaseFor', () => {
   });
   it('returns null outside the plan', () => {
     expect(phaseFor(0)).toBeNull();
-    expect(phaseFor(15)).toBeNull();
+    expect(phaseFor(14)).toBeNull();
   });
 });
 
@@ -48,7 +50,7 @@ describe('todayPlan', () => {
   it('follows the schedule on a normal week', () => {
     expect(todayPlan('2026-12-07').main).toMatchObject({ type: 'strength', workoutId: 'A', moved: false });
     const h = { strengthSessions: [done('2026-12-07', 'A')] };
-    expect(todayPlan('2026-12-08', h).main).toMatchObject({ type: 'run', slot: 'tuesday', runWeek: 3 });
+    expect(todayPlan('2026-12-08', h).main).toMatchObject({ type: 'run', slot: 'tuesday', runWeek: 2 });
     expect(todayPlan('2026-12-09', h).main).toMatchObject({ type: 'strength', workoutId: 'B' });
   });
 
@@ -87,7 +89,7 @@ describe('todayPlan', () => {
     expect(todayPlan('2026-12-14', h).main).toMatchObject({ type: 'strength', workoutId: 'A' });
   });
 
-  it('week 14 has only A on Monday, and race day on 26.2', () => {
+  it('week 13 has only A on Monday, and race day on 26.2', () => {
     const h = { strengthSessions: [done('2027-02-22', 'A')] };
     expect(todayPlan('2027-02-24', h).main.type).toBe('rest');
     expect(todayPlan('2027-02-26', h).main.type).toBe('race');
@@ -107,7 +109,8 @@ describe('todayPlan', () => {
   it('repeat-week shift holds the run week back', () => {
     expect(runWeekFor(5, 1)).toBe(4);
     expect(runWeekFor(1, 3)).toBe(1);
-    expect(todayPlan('2026-12-08', { runWeekShift: 1 }).main.runWeek).toBe(2);
+    expect(todayPlan('2026-12-15', { runWeekShift: 1 }).main.runWeek).toBe(2);
+    expect(todayPlan('2026-12-08', { runWeekShift: 1 }).main.runWeek).toBe(1);
   });
 
   it('nextStrengthWindow finds the next free strength day', () => {

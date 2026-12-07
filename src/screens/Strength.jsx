@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TopBar from '../components/TopBar.jsx';
 import Card from '../components/Card.jsx';
-import PainScale from '../components/PainScale.jsx';
+import PainPicker from '../components/ui/PainPicker.jsx';
 import StepperSheet from '../components/StepperSheet.jsx';
 import RestTimer from '../components/RestTimer.jsx';
 import { unlockAudio } from '../components/feedback.js';
@@ -175,7 +175,7 @@ export default function Strength({ workoutId, today, data }) {
 
         <Card>
           <h3>סיום האימון</h3>
-          <PainScale label="כאב ברך במהלך האימון" value={session.kneePainDuring}
+          <PainPicker label="כאב ברך במהלך האימון" value={session.kneePainDuring}
             onChange={(v) => update((p) => ({ ...p, kneePainDuring: v }))} />
           <label className="stack" style={{ gap: 4 }}>
             <span>הערה</span>

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TopBar from '../components/TopBar.jsx';
 import Card from '../components/Card.jsx';
-import PainScale from '../components/PainScale.jsx';
+import PainPicker from '../components/ui/PainPicker.jsx';
 import { cue, fmtClock, keepAwake, unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';
 import { plan } from '../plan/index.js';
@@ -129,6 +129,7 @@ export default function Run({ today, data, history }) {
       <main className="screen no-nav">
         <Card>
           <p className="big">{describeRun(info.run)}</p>
+          {info.run?.note && <p className="small">{info.run.note}</p>}
           <p className="muted small">
             שבוע ריצה {info.runWeek} · חימום {info.warm} דק' וקירור {info.cool} דק' בהליכה
             {info.offDay && ' · הריצה הבאה של השבוע, לביצוע היום'}
@@ -185,7 +186,7 @@ export default function Run({ today, data, history }) {
               <input className="input ltr" type="number" inputMode="decimal" value={form.runMinutes}
                 onChange={(e) => setForm({ ...form, runMinutes: e.target.value })} />
             </label>
-            <PainScale label="כאב ברך בזמן הריצה" value={form.kneePainDuring}
+            <PainPicker label="כאב ברך בזמן הריצה" value={form.kneePainDuring}
               onChange={(v) => setForm({ ...form, kneePainDuring: v })} />
             <label className="stack" style={{ gap: 4 }}>
               <span>הערה</span>

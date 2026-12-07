@@ -169,14 +169,20 @@ textarea.input { min-height: 88px; resize: vertical; }
 .segmented button { min-height: 44px; border: 0; border-radius: 9px; background: transparent; font-weight: 700; cursor: pointer; }
 .segmented button.on { background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.2); color: var(--accent); }
 
-/* ---------- Pain scale ---------- */
-.pain-scale { display: grid; grid-template-columns: repeat(11, 1fr); gap: 3px; direction: ltr; }
-.pain-scale button {
-  min-height: var(--tap); border-radius: 8px; border: 1px solid var(--border);
-  background: var(--surface); font-weight: 700; font-size: 0.95rem; padding: 0; cursor: pointer;
+/* ---------- Pain picker ---------- */
+.pain-picker { display: flex; flex-direction: column; gap: 8px; }
+.pain-buttons { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; } /* RTL: 0 on the right */
+.pain-buttons button, .pain-exact button {
+  min-height: 60px; border-radius: 16px; border: 2px solid transparent;
+  background: var(--pain-soft); color: var(--text);
+  font-size: 1.35rem; font-weight: 800; cursor: pointer; padding: 0;
+  -webkit-touch-callout: none; user-select: none; -webkit-user-select: none; touch-action: manipulation;
 }
-.pain-scale button.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent); }
-.pain-scale button.high:not(.on) { color: var(--danger); }
+.pain-buttons button.on, .pain-exact button.on {
+  background: var(--pain); color: #0B0B10; border-color: var(--text);
+}
+.pain-exact { display: grid; grid-template-columns: repeat(6, 1fr); gap: 8px; }
+.pain-exact button { min-height: 52px; }
 
 /* ---------- Strength sets ---------- */
 .set-row {
@@ -240,10 +246,6 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 /* ---------- Install gate ---------- */
 .gate { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px; max-width: 430px; margin: 0 auto; }
 .gate ol { padding-inline-start: 22px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
-
-/* ---------- Slider (morning knee pain) ---------- */
-.slider { width: 100%; height: var(--tap); accent-color: var(--accent); }
-.slider::-webkit-slider-thumb { width: 32px; height: 32px; }
 
 /* ---------- Browser-mode banner ---------- */
 .browser-banner {

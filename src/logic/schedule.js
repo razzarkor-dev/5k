@@ -6,7 +6,7 @@ export const PLAN_DONE = 'done';
 const STRENGTH_ORDER = ['A', 'B', 'C'];
 
 /**
- * 1. planWeek(date): 0 before the start, 1..14 during, PLAN_DONE after the race.
+ * 1. planWeek(date): 0 before the start, 1..plan.weeks (13) during, PLAN_DONE after the race.
  * Weeks run Monday→Sunday; week 1 starts on plan.startDate (a Monday).
  */
 export function planWeek(date, p = plan) {
@@ -41,7 +41,7 @@ export function phaseFor(week, p = plan) {
   };
 }
 
-/** Strength workouts planned for a week (week 14: only A, per the taper note). */
+/** Strength workouts planned for a week (last week: only A, per the taper note). */
 export function workoutsForWeek(week, p = plan) {
   if (week === p.weeks) return ['A'];
   return STRENGTH_ORDER;

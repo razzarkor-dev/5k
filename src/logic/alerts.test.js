@@ -49,9 +49,9 @@ describe('collectAlerts', () => {
   it('includes the run gate from this week', () => {
     const data = {
       strengthSessions: [strength('2026-12-07')],
-      runSessions: [{ date: '2026-12-08', planWeek: 3, kneePainDuring: 5 }],
+      runSessions: [{ date: '2026-12-08', planWeek: 3, kneePainDuring: 5 }], // old numbering; week is derived from the date
       bodyEntries: [], meta: { lastBackupAt: '2026-12-08T10:00:00' },
     };
-    expect(collectAlerts('2026-12-09', data).map((a) => a.id)).toContain('runGate-w3');
+    expect(collectAlerts('2026-12-09', data).map((a) => a.id)).toContain('runGate-w2');
   });
 });

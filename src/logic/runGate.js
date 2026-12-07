@@ -1,6 +1,7 @@
 // 8. runProgressGate: suggest repeating the run week when the knee complains.
 import { plan } from '../plan/index.js';
 import { addDays } from './dates.js';
+import { planWeek } from './schedule.js';
 
 /**
  * Triggers when, in the given plan week:
@@ -11,7 +12,8 @@ import { addDays } from './dates.js';
  */
 export function runProgressGate(week, runSessions = [], bodyEntries = []) {
   const limit = plan.rules.painMaxDuring;
-  const runs = runSessions.filter((r) => r.planWeek === week);
+  // Week from the date (stored planWeek may use the pre-v2 numbering).
+  const runs = runSessions.filter((r) => planWeek(r.date) === week);
   if (!runs.length) return null;
   const morning = Object.fromEntries(
     bodyEntries.filter((b) => b.kneePainMorning != null).map((b) => [b.date, b.kneePainMorning])
