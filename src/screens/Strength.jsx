@@ -22,6 +22,7 @@ import { exerciseHistory, nextTarget, kneeAdjust, plateau } from '../logic/progr
 import { parseTempo } from '../logic/tempo.js';
 import { workoutSummary, nextSession } from '../logic/summary.js';
 import * as notify from '../notify/index.js';
+import useNotificationsEnabled from '../notify/useNotify.js';
 
 const WARMUP = -1;
 const FINISH = 'finish';
@@ -125,6 +126,7 @@ export default function Strength({ workoutId, today, data, history }) {
   }, []);
 
   const wake = useWakeLock(!!session && !session.finished);
+  const notifOn = useNotificationsEnabled();
   const restRemaining = useRestRemaining(session?.restTimer);
   const endRest = useCallback(() => {
     setRestOpen(false);
@@ -150,7 +152,7 @@ export default function Strength({ workoutId, today, data, history }) {
   const startRest = (sec) => {
     const endAt = Date.now() + sec * 1000;
     notify.cancelRest();
-    notify.scheduleRest(endAt);
+    notify.scheduleRest(endAt, `/#/strength/${workoutId}`);
     setRestOpen(true);
     return { endAt, total: sec };
   };
@@ -181,7 +183,7 @@ export default function Strength({ workoutId, today, data, history }) {
     if (!t) return;
     const next = { endAt: Math.max(t.endAt, Date.now()) + REST_EXTEND_SEC * 1000, total: t.total + REST_EXTEND_SEC };
     notify.cancelRest();
-    notify.scheduleRest(next.endAt);
+    notify.scheduleRest(next.endAt, `/#/strength/${workoutId}`);
     update((p) => ({ ...p, restTimer: next }));
   };
   const skipRest = () => { notify.cancelRest(); endRest(); };
@@ -216,8 +218,8 @@ export default function Strength({ workoutId, today, data, history }) {
   const editingItem = edit && plans.items.find((i) => i.ex.id === edit.exerciseId);
   const editingSet = edit && setsOf(edit.exerciseId).find((s) => s.setIndex === edit.setIndex);
   const notifyLine = wake === 'on'
-    ? `המסך יישאר דלוק · ${notify.notificationsEnabled() ? 'אם תנעל, תקבל התראה בסוף המנוחה' : 'התראות כבויות'}`
-    : notify.notificationsEnabled() ? 'אם תנעל, תקבל התראה בסוף המנוחה' : 'התראות כבויות · השאר את המסך פתוח';
+    ? `המסך יישאר דלוק · ${notifOn ? 'אם תנעל, תקבל התראה בסוף המנוחה' : 'התראות כבויות'}`
+    : notifOn ? 'אם תנעל, תקבל התראה בסוף המנוחה' : 'התראות כבויות · השאר את המסך פתוח';
 
   return (
     <>

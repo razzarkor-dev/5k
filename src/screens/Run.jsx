@@ -16,6 +16,7 @@ import { addDays, dayKey } from '../logic/dates.js';
 import { buildSegments, continuousRunMin, describeRun, timerPosition, totalRunMin } from '../logic/runPlan.js';
 import { nextSession } from '../logic/summary.js';
 import * as notify from '../notify/index.js';
+import useNotificationsEnabled from '../notify/useNotify.js';
 
 const OPEN_SEGMENT_WEIGHT_SEC = 1800; // bar width for an open-ended segment (race / 5 km trial)
 
@@ -54,14 +55,16 @@ export default function Run({ today, data, history }) {
 
   // Resume an active run after the app was closed.
   useEffect(() => {
-    if (data.ready && !timer && saved && saved.date === today) setTimer(saved);
+    if (data.ready && !timer && saved && saved.date === today) { timerRef.current = saved; setTimer(saved); }
   }, [data.ready, saved, today, timer]);
 
-  const persist = (t) => { setTimer(t); setMeta('activeRun', t); };
+  const timerRef = useRef(null);
+  const persist = (t) => { timerRef.current = t; setTimer(t); setMeta('activeRun', t); };
 
   const pos = timerPosition(segs, timer, now);
   const running = !!timer && !timer.pausedAt && !pos.finished && !form;
   const wake = useWakeLock(!!timer && !pos.finished && !form);
+  const notifOn = useNotificationsEnabled();
 
   // Tick; and jump to the right segment immediately when the app is visible again.
   useEffect(() => {
@@ -103,16 +106,21 @@ export default function Run({ today, data, history }) {
 
   /** Re-plan lock-screen notifications for a timer state (cancels the old ones first). */
   const withNotifications = async (t) => {
-    if (timer?.notifyIds?.length) notify.cancelRun(timer.notifyIds);
+    const prev = timerRef.current || timer;
+    if (prev?.notifyIds?.length) notify.cancelRun(prev.notifyIds);
     const base = { ...t, notifyIds: [] };
     persist(base);
     if (t.pausedAt) return;
     const ids = await notify.scheduleRun(segs, base);
-    if (ids?.length) persist({ ...base, notifyIds: ids });
+    if (!ids?.length) return;
+    // Paused / skipped / stopped while the request was out → those ids are already stale.
+    if (timerRef.current !== base) { notify.cancelRun(ids); return; }
+    persist({ ...base, notifyIds: ids });
   };
 
   function openForm(asPlanned) {
-    if (timer?.notifyIds?.length) notify.cancelRun(timer.notifyIds);
+    const cur = timerRef.current || timer;
+    if (cur?.notifyIds?.length) notify.cancelRun(cur.notifyIds);
     const openMin = timer?.openRunSec ? Math.round(timer.openRunSec / 60) : null;
     setForm({
       completedAsPlanned: asPlanned,
@@ -124,6 +132,10 @@ export default function Run({ today, data, history }) {
 
   const start = () => {
     unlockAudio(); cue('run');
+    // First run ever: ask for notifications; once granted, schedule this run's notifications.
+    notify.maybeAskOnFirstStart(data.meta)?.then((r) => {
+      if (r === 'granted' && timerRef.current && !timerRef.current.pausedAt) withNotifications(timerRef.current);
+    });
     withNotifications({ date: today, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, openRunSec: null });
   };
   const pause = () => withNotifications({ ...timer, pausedAt: Date.now() });
@@ -230,7 +242,7 @@ export default function Run({ today, data, history }) {
                 <Button onClick={skip} aria-label="דלג לשלב הבא">דלג</Button>
               </div>
             )}
-            {timer && !notify.notificationsEnabled() && <p className="small muted" style={{ textAlign: 'center' }}>התראות כבויות · הטיימר ממשיך עם צליל</p>}
+            {timer && !notifOn && <p className="small muted" style={{ textAlign: 'center' }}>התראות כבויות · הטיימר ממשיך עם צליל</p>}
           </>
         )}
 

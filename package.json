@@ -12,16 +12,21 @@
   },
   "dependencies": {
     "@fontsource/rubik": "^5.3.1",
+    "@upstash/qstash": "^2.13.0",
     "dexie": "^4.4.7",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
-    "recharts": "^3.11.3"
+    "recharts": "^3.11.3",
+    "web-push": "^4.0.0"
   },
   "devDependencies": {
     "@vitejs/plugin-react": "^6.3.1",
     "sharp": "^0.35.6",
     "vite": "^8.4.1",
     "vite-plugin-pwa": "^2.0.0",
-    "vitest": "^5.1.2"
+    "vitest": "^5.1.2",
+    "workbox-core": "^7.4.1",
+    "workbox-precaching": "^7.4.1",
+    "workbox-routing": "^7.4.1"
   }
 }

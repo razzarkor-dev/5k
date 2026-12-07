@@ -5,6 +5,9 @@ import { clearAll, ensurePersistentStorage, setMeta } from '../db/index.js';
 import { shareBackup, readBackupFile, restoreBackup } from '../db/backup.js';
 import { isStandalone } from '../components/InstallGate.jsx';
 import { planWeek, runWeekFor } from '../logic/schedule.js';
+import Button from '../components/ui/Button.jsx';
+import { enableNotifications, permission, scheduleTest } from '../notify/index.js';
+import useNotificationsEnabled from '../notify/useNotify.js';
 
 const TABLE_HE = {
   strengthSessions: 'אימוני כוח', runSessions: 'ריצות', bodyEntries: 'רישומי גוף',
@@ -15,6 +18,37 @@ function fmtDateTime(iso) {
   if (!iso) return 'עדיין לא';
   const d = new Date(iso);
   return `${d.getDate()}.${d.getMonth() + 1}.${d.getFullYear()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+}
+
+function NotificationsCard() {
+  const on = useNotificationsEnabled();
+  const [msg, setMsg] = useState('');
+  const perm = permission();
+  const status = perm === 'unsupported'
+    ? (isStandalone() ? 'לא נתמך במכשיר הזה (צריך iOS 16.4 ומעלה)' : 'זמין רק באפליקציה המותקנת במסך הבית')
+    : perm === 'denied' ? 'חסומות. לפתיחה: הגדרות האייפון ← התראות ← 5k'
+      : on ? 'פעילות ✓' : perm === 'granted' ? 'יש רשות, אבל השרת או האינטרנט לא זמינים' : 'כבויות';
+
+  const enable = async () => {
+    setMsg('');
+    const r = await enableNotifications();
+    setMsg(r === 'granted' ? 'ההתראות הופעלו ✓' : r === 'denied' ? 'הבקשה נדחתה' : r === 'error' ? 'ההרשמה נכשלה. נסה שוב.' : '');
+  };
+  const test = async () => {
+    setMsg('שולח…');
+    setMsg((await scheduleTest()) ? 'התראת בדיקה תגיע בעוד 10 שניות. אפשר לנעול את המסך.' : 'לא הצלחתי לתזמן. בדוק אינטרנט והגדרות שרת.');
+  };
+
+  return (
+    <Card>
+      <h2>התראות במסך נעול</h2>
+      <p>מצב: <b>{status}</b></p>
+      <p className="small muted">סוף מנוחה ומעברי ריצה מגיעים כהתראה גם כשהמסך נעול. מתג השקט באייפון משתיק את הצלילים באפליקציה.</p>
+      {perm !== 'unsupported' && perm !== 'denied' && !on && <Button variant="primary" block onClick={enable}>אפשר התראות</Button>}
+      {on && <Button block onClick={test}>שלח התראת בדיקה</Button>}
+      {msg && <p className="small" role="status">{msg}</p>}
+    </Card>
+  );
 }
 
 export default function Settings({ today, data, storage, onStorage }) {
@@ -94,6 +128,8 @@ export default function Settings({ today, data, storage, onStorage }) {
           )}
           <p className="small muted">באייפון, אפליקציה שמותקנת במסך הבית שומרת נתונים לאורך זמן. גיבוי שבועי הוא רשת הביטחון.</p>
         </Card>
+
+        <NotificationsCard />
 
         <Card>
           <h2>ריצה</h2>

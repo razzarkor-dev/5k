@@ -2,6 +2,7 @@ import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useRoute } from './components/router.js';
 import TabBar from './components/ui/TabBar.jsx';
 import Toaster from './components/Toaster.jsx';
+import { initNotify } from './notify/index.js';
 import InstallGate, { isStandalone } from './components/InstallGate.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
@@ -26,9 +27,14 @@ export default function App() {
   const [browse, setBrowse] = useState(() => sessionStorage.getItem(BROWSE_KEY) === '1');
   const [storage, setStorage] = useState(null);
 
-  // Every launch: check persistent storage, ask for it if needed.
+  // Every launch: check persistent storage, ask for it if needed; load notification state.
   useEffect(() => {
     ensurePersistentStorage().then(setStorage).catch(() => setStorage({ supported: false, persisted: false }));
+    initNotify().catch(() => {});
+    // Tapping a notification while the app is open → go to that screen.
+    const onMsg = (e) => { if (e.data?.type === 'navigate' && e.data.hash) location.hash = e.data.hash; };
+    navigator.serviceWorker?.addEventListener('message', onMsg);
+    return () => navigator.serviceWorker?.removeEventListener('message', onMsg);
   }, []);
 
   const history = useMemo(() => ({

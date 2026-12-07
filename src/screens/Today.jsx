@@ -15,6 +15,7 @@ import Alerts from '../components/Alerts.jsx';
 import { collectAlerts } from '../logic/alerts.js';
 import { unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';
+import { maybeAskOnFirstStart } from '../notify/index.js';
 
 const HIGH_MORNING_PAIN = 7; // from this morning-pain level, Kilo drinks and suggests an easy day
 
@@ -40,7 +41,7 @@ export default function Today({ today, history = {}, data }) {
       </header>
 
       {active && <WeekCard tp={tp} />}
-      <HeroCard tp={tp} highPain={morningPain != null && morningPain >= HIGH_MORNING_PAIN} />
+      <HeroCard tp={tp} meta={data.meta} highPain={morningPain != null && morningPain >= HIGH_MORNING_PAIN} />
       {active && <MorningKnee today={today} entry={body} />}
       {active && tp.weighDay && <WeighIn today={today} entry={body} />}
       <MenuChip dayKey={tp.dayKey} />
@@ -104,10 +105,14 @@ function heroContent(tp) {
   return { pose: 'celebrate', title: 'התוכנית הסתיימה. כל הכבוד!', desc: '13 שבועות, 5 ק"מ.' };
 }
 
-function HeroCard({ tp, highPain }) {
+function HeroCard({ tp, highPain, meta }) {
   const h = heroContent(tp);
   const pose = highPain && tp.status === 'active' ? 'drink' : h.pose;
-  const start = () => { unlockAudio(); go(h.href.slice(2)); };
+  const start = () => {
+    unlockAudio(); // iOS: sound only after a tap
+    if (!h.done) maybeAskOnFirstStart(meta); // first workout: ask for lock-screen notifications
+    go(h.href.slice(2));
+  };
   return (
     <Card hero className="hero-card">
       <Stage height={210} radius={22}
