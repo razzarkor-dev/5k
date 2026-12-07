@@ -10,7 +10,8 @@ const MAX_AHEAD_MS = 3 * 3600 * 1000 - 60000; // server accepts ≤ 3 h ahead
 const WATCH_EVERY_MS = 1000;
 
 let subscription = null;   // PushSubscription JSON (also kept in meta.pushSubscription)
-let serverDown = false;    // /api answered 503 (env vars missing) or failed
+let downUntil = 0;         // after a server/network error: treat as off for a minute, then retry
+const RETRY_AFTER_MS = 60000;
 let restIds = [];          // pending rest notification ids
 const pending = new Map(); // id → fireAt, for "cancel when visible"
 let chain = Promise.resolve();
@@ -26,7 +27,7 @@ export function permission() { return pushSupported() ? Notification.permission 
 
 /** True when a lock-screen notification can be expected right now. */
 export function notificationsEnabled() {
-  return pushSupported() && Notification.permission === 'granted' && !!subscription && navigator.onLine && !serverDown;
+  return pushSupported() && Notification.permission === 'granted' && !!subscription && navigator.onLine && Date.now() >= downUntil;
 }
 
 /** Load saved state on start (subscription, pending ids). */
@@ -66,7 +67,7 @@ export async function enableNotifications() {
     const sub = (await reg.pushManager.getSubscription())
       || (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) }));
     subscription = sub.toJSON();
-    serverDown = false;
+    downUntil = 0;
     await setMeta('pushSubscription', subscription);
     notifyChange();
     return 'granted';
@@ -86,11 +87,19 @@ export function maybeAskOnFirstStart(meta) {
 }
 
 async function api(path, body) {
-  const res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  if (res.status === 503) { serverDown = true; notifyChange(); }
-  if (!res.ok) throw new Error(`${path} ${res.status}`);
-  if (serverDown) { serverDown = false; notifyChange(); }
+  let res;
+  try {
+    res = await fetch(path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+  } catch (e) { markDown(); throw e; }
+  if (!res.ok) { markDown(); throw new Error(`${path} ${res.status}`); }
   return res.json();
+}
+
+/** Server/network error: show "התראות כבויות" and stop trying for a minute. */
+function markDown() {
+  downUntil = Date.now() + RETRY_AFTER_MS;
+  notifyChange();
+  setTimeout(notifyChange, RETRY_AFTER_MS + 50);
 }
 
 /** Serialise schedule/cancel calls so a cancel always sees the ids of the schedule before it. */
