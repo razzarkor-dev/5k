@@ -4,6 +4,8 @@ import BottomNav from './components/BottomNav.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
 import Run from './screens/Run.jsx';
+import Nutrition from './screens/Nutrition.jsx';
+import Shopping from './screens/Shopping.jsx';
 // Recharts is heavy: load the progress screen only when opened (still precached for offline).
 const Progress = lazy(() => import('./screens/Progress.jsx'));
 import { useAppData } from './db/index.js';
@@ -31,6 +33,12 @@ export default function App() {
       break;
     case 'progress':
       screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><Progress data={data} /></Suspense>;
+      break;
+    case 'nutrition':
+      screen = <Nutrition today={today} data={data} />;
+      break;
+    case 'shopping':
+      screen = <Shopping today={today} data={data} />;
       break;
     default:
       screen = <Today today={today} history={history} data={data} />;
