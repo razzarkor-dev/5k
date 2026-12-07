@@ -47,3 +47,28 @@ export function totalRunMin(run) {
   if (run.type === 'continuous') return run.runMin;
   return null;
 }
+
+/**
+ * Where are we in the run? Pure and timestamp-based, so it is correct after the screen sleeps.
+ * t = { startedAt, pausedAt|null, pausedTotal (ms), openRunSec|null } ; now = Date.now()
+ * An open-ended segment (sec: null) lasts until openRunSec is set ("סיימתי").
+ */
+export function timerPosition(segs, t, now) {
+  if (!t || !t.startedAt) return { index: 0, elapsed: 0, segElapsed: 0, segRemaining: segs[0]?.sec ?? null, finished: false };
+  const elapsed = Math.max(0, ((t.pausedAt ?? now) - t.startedAt - (t.pausedTotal || 0)) / 1000);
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const len = segs[i].sec ?? t.openRunSec ?? Infinity;
+    if (elapsed < acc + len) {
+      return {
+        index: i,
+        elapsed,
+        segElapsed: elapsed - acc,
+        segRemaining: Number.isFinite(len) && segs[i].sec != null ? acc + len - elapsed : null,
+        finished: false,
+      };
+    }
+    acc += len;
+  }
+  return { index: segs.length - 1, elapsed, segElapsed: 0, segRemaining: 0, finished: true };
+}
