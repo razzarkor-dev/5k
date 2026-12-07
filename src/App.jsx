@@ -1,6 +1,7 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useRoute } from './components/router.js';
 import TabBar from './components/ui/TabBar.jsx';
+import Toaster from './components/Toaster.jsx';
 import InstallGate, { isStandalone } from './components/InstallGate.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
@@ -43,7 +44,7 @@ export default function App() {
   let screen;
   switch (route.name) {
     case 'strength':
-      screen = <Strength key={route.params[0]} workoutId={route.params[0]} today={today} data={data} />;
+      screen = <Strength key={route.params[0]} workoutId={route.params[0]} today={today} data={data} history={history} />;
       break;
     case 'run':
       screen = <Run today={today} data={data} history={history} />;
@@ -69,6 +70,7 @@ export default function App() {
       {!standalone && <div className="browser-banner">מצב דפדפן: הנתונים כאן נפרדים מהאפליקציה המותקנת</div>}
       {screen}
       {NAV_SCREENS.includes(route.name) && <TabBar current={route.name} />}
+      <Toaster />
     </div>
   );
 }

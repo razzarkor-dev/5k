@@ -49,6 +49,39 @@ export function totalRunMin(run) {
 }
 
 /**
+ * Future segment changes from `now`, as absolute timestamps — used to schedule lock-screen notifications.
+ * [{ at, index (segment that starts), kind: 'run'|'walk'|'warmup'|'cooldown'|'end', seg }]
+ * Stops at an open-ended segment (its end isn't known until "סיימתי"). Empty while paused.
+ */
+export function upcomingTransitions(segs, t, now) {
+  if (!t?.startedAt || t.pausedAt) return [];
+  const base = t.startedAt + (t.pausedTotal || 0);
+  const out = [];
+  let acc = 0;
+  for (let i = 0; i < segs.length; i++) {
+    const len = segs[i].sec ?? t.openRunSec;
+    if (len == null) break;
+    acc += len;
+    const at = base + acc * 1000;
+    if (at <= now) continue;
+    const next = segs[i + 1] || null;
+    out.push({ at, index: i + 1, kind: next ? next.kind : 'end', seg: next });
+  }
+  return out;
+}
+
+/** Notification text for a transition. */
+export function transitionText(tr) {
+  if (tr.kind === 'end') return { title: 'סיימת! כל הכבוד', body: 'פותחים את האפליקציה לרישום הריצה' };
+  const s = tr.seg;
+  const len = s.sec ? ` ${Math.floor(s.sec / 60)}:${String(s.sec % 60).padStart(2, '0')}` : '';
+  const round = s.cycles > 1 ? `סבב ${s.cycle} מתוך ${s.cycles}` : '';
+  if (s.kind === 'run') return { title: `רוץ!${len}`, body: round || s.label };
+  if (s.kind === 'walk') return { title: `הליכה${len}`, body: round };
+  return { title: `${s.label}${len}`, body: '' };
+}
+
+/**
  * Where are we in the run? Pure and timestamp-based, so it is correct after the screen sleeps.
  * t = { startedAt, pausedAt|null, pausedTotal (ms), openRunSec|null } ; now = Date.now()
  * An open-ended segment (sec: null) lasts until openRunSec is set ("סיימתי").

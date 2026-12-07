@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { runProgressGate } from './runGate.js';
-import { buildSegments, continuousRunMin, totalRunMin, describeRun, timerPosition } from './runPlan.js';
+import { buildSegments, continuousRunMin, totalRunMin, describeRun, timerPosition, upcomingTransitions, transitionText } from './runPlan.js';
 
 describe('runProgressGate', () => {
   // 8.12.2026 is in plan week 2. Stored planWeek is ignored (old records use pre-v2 numbering).
@@ -71,6 +71,22 @@ describe('timerPosition', () => {
   it('subtracts paused time', () => {
     expect(timerPosition(segs, { startedAt: t0, pausedTotal: 60_000 }, t0 + 90_000).index).toBe(0);
     expect(timerPosition(segs, { startedAt: t0, pausedAt: t0 + 10_000 }, t0 + 500_000).elapsed).toBe(10);
+  });
+  it('upcoming transitions are absolute times after now, ending with "end"', () => {
+    const tr = upcomingTransitions(segs, { startedAt: t0 }, t0 + 90_000);
+    expect(tr.map((x) => x.kind)).toEqual(['walk', 'run', 'cooldown', 'end']);
+    expect(tr[0].at).toBe(t0 + 120_000);
+    expect(transitionText(tr[1])).toEqual({ title: 'רוץ! 1:00', body: 'סבב 2 מתוך 2' });
+    expect(transitionText(tr[3]).title).toBe('סיימת! כל הכבוד');
+  });
+  it('no transitions while paused; paused time shifts them', () => {
+    expect(upcomingTransitions(segs, { startedAt: t0, pausedAt: t0 + 10_000 }, t0 + 20_000)).toEqual([]);
+    expect(upcomingTransitions(segs, { startedAt: t0, pausedTotal: 30_000 }, t0)[0].at).toBe(t0 + 90_000);
+  });
+  it('stops at an open-ended segment until it is finished', () => {
+    const race = buildSegments({ type: 'race', distanceKm: 5 }, 1, 1);
+    expect(upcomingTransitions(race, { startedAt: t0 }, t0).map((x) => x.kind)).toEqual(['run']);
+    expect(upcomingTransitions(race, { startedAt: t0, openRunSec: 1800 }, t0).map((x) => x.kind)).toEqual(['run', 'cooldown', 'end']);
   });
   it('open-ended run waits for openRunSec', () => {
     const race = buildSegments({ type: 'race', distanceKm: 5 }, 1, 1);

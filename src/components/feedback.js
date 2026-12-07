@@ -1,58 +1,53 @@
-// Sound + vibration cues. iOS only allows audio after a user tap, so call unlockAudio() from a tap handler.
+// Sound cues (Web Audio). iOS only plays audio after a user tap → call unlockAudio() from a tap handler
+// ("יאללה, מתחילים", ✓, start run). The iPhone silent switch mutes these sounds.
+// No vibration: iOS Safari does not support navigator.vibrate.
 let ctx = null;
 
 export function unlockAudio() {
   try {
     if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)();
     if (ctx.state === 'suspended') ctx.resume();
+    // A silent blip fully unlocks output on iOS.
+    const o = ctx.createOscillator(); const g = ctx.createGain();
+    g.gain.value = 0.0001; o.connect(g).connect(ctx.destination); o.start(); o.stop(ctx.currentTime + 0.01);
   } catch { /* no audio */ }
 }
 
-/** Short beep(s). */
-export function beep({ freq = 880, ms = 180, times = 1, gap = 120 } = {}) {
-  if (!ctx) return;
-  try {
-    let t = ctx.currentTime;
-    for (let i = 0; i < times; i++) {
-      const o = ctx.createOscillator();
-      const g = ctx.createGain();
-      o.frequency.value = freq;
-      o.type = 'sine';
-      g.gain.setValueAtTime(0.0001, t);
-      g.gain.exponentialRampToValueAtTime(0.4, t + 0.01);
-      g.gain.exponentialRampToValueAtTime(0.0001, t + ms / 1000);
-      o.connect(g).connect(ctx.destination);
-      o.start(t);
-      o.stop(t + ms / 1000 + 0.02);
-      t += (ms + gap) / 1000;
-    }
-  } catch { /* ignore */ }
+/** One tone with a soft attack and exponential decay. */
+function tone(freq, start, dur, { type = 'sine', peak = 0.35 } = {}) {
+  const o = ctx.createOscillator();
+  const g = ctx.createGain();
+  o.type = type;
+  o.frequency.setValueAtTime(freq, start);
+  g.gain.setValueAtTime(0.0001, start);
+  g.gain.exponentialRampToValueAtTime(peak, start + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, start + dur);
+  o.connect(g).connect(ctx.destination);
+  o.start(start);
+  o.stop(start + dur + 0.03);
 }
 
-export function buzz(pattern = [200, 100, 200]) {
-  if (navigator.vibrate) navigator.vibrate(pattern);
-}
+// ---- Tunable cue shapes ----
+const DING = { freq: 1318.5, dur: 0.9 };              // end of rest: one bell-like "ding" (E6 + overtone)
+const RUN_CUE = [{ f: 784, at: 0 }, { f: 1175, at: 0.16 }]; // to running: two rising notes (G5 → D6)
+const WALK_CUE = [{ f: 659, at: 0, dur: 0.45 }, { f: 494, at: 0.3, dur: 0.6 }]; // to walking: two falling, softer
+const END_CUE = [0, 0.18, 0.36];                       // end of run: three dings
 
 export function cue(kind = 'end') {
-  if (kind === 'run') { beep({ freq: 1046, times: 2 }); buzz([300, 100, 300]); }
-  else if (kind === 'walk') { beep({ freq: 660, times: 1, ms: 400 }); buzz([500]); }
-  else { beep({ freq: 880, times: 3 }); buzz([200, 100, 200, 100, 200]); }
-}
-
-/** Screen wake lock (where supported). Returns a release() function. */
-export async function keepAwake() {
-  let lock = null;
-  const request = async () => {
-    try { if ('wakeLock' in navigator && document.visibilityState === 'visible') lock = await navigator.wakeLock.request('screen'); }
-    catch { /* not allowed */ }
-  };
-  await request();
-  const onVis = () => { if (document.visibilityState === 'visible') request(); };
-  document.addEventListener('visibilitychange', onVis);
-  return () => {
-    document.removeEventListener('visibilitychange', onVis);
-    try { lock?.release(); } catch { /* ignore */ }
-  };
+  if (!ctx) return;
+  try {
+    const t = ctx.currentTime + 0.02;
+    if (kind === 'rest' || kind === 'ding') {
+      tone(DING.freq, t, DING.dur);
+      tone(DING.freq * 2.01, t, DING.dur * 0.5, { peak: 0.08 });
+    } else if (kind === 'run') {
+      RUN_CUE.forEach(({ f, at }) => tone(f, t + at, 0.28, { type: 'triangle', peak: 0.4 }));
+    } else if (kind === 'walk') {
+      WALK_CUE.forEach(({ f, at, dur }) => tone(f, t + at, dur, { peak: 0.3 }));
+    } else {
+      END_CUE.forEach((at) => tone(DING.freq, t + at, 0.5));
+    }
+  } catch { /* ignore */ }
 }
 
 export function fmtClock(totalSec) {

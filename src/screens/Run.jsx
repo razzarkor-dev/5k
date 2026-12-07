@@ -1,14 +1,23 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import TopBar from '../components/TopBar.jsx';
 import Card from '../components/ui/Card.jsx';
+import Button from '../components/ui/Button.jsx';
+import Ring from '../components/ui/Ring.jsx';
+import Segments from '../components/ui/Segments.jsx';
+import Pill from '../components/ui/Pill.jsx';
+import Kilo from '../components/ui/Kilo.jsx';
 import PainPicker from '../components/ui/PainPicker.jsx';
-import { cue, fmtClock, keepAwake, unlockAudio } from '../components/feedback.js';
+import useWakeLock from '../components/useWakeLock.js';
+import { cue, fmtClock, unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';
 import { plan } from '../plan/index.js';
 import { saveRunSession, setMeta } from '../db/index.js';
 import { todayPlan, planWeek, runWeekFor } from '../logic/schedule.js';
 import { addDays, dayKey } from '../logic/dates.js';
 import { buildSegments, continuousRunMin, describeRun, timerPosition, totalRunMin } from '../logic/runPlan.js';
+import { nextSession } from '../logic/summary.js';
+import * as notify from '../notify/index.js';
+
+const OPEN_SEGMENT_WEIGHT_SEC = 1800; // bar width for an open-ended segment (race / 5 km trial)
 
 /** Today's run, or (on a non-run day) the next run slot of this week to do today instead. */
 function useRunForToday(today, history) {
@@ -38,7 +47,7 @@ export default function Run({ today, data, history }) {
   const info = useRunForToday(today, history);
   const segs = useMemo(() => (info ? buildSegments(info.run, info.warm, info.cool) : []), [info]);
   const saved = data.meta.activeRun;
-  const [timer, setTimer] = useState(null); // { date, startedAt, pausedAt, pausedTotal, openRunSec }
+  const [timer, setTimer] = useState(null); // { date, startedAt, pausedAt, pausedTotal, openRunSec, notifyIds }
   const [now, setNow] = useState(Date.now());
   const [form, setForm] = useState(null);
   const lastIndex = useRef(null);
@@ -51,22 +60,24 @@ export default function Run({ today, data, history }) {
   const persist = (t) => { setTimer(t); setMeta('activeRun', t); };
 
   const pos = timerPosition(segs, timer, now);
-  const running = timer && !timer.pausedAt && !pos.finished;
+  const running = !!timer && !timer.pausedAt && !pos.finished && !form;
+  const wake = useWakeLock(!!timer && !pos.finished && !form);
 
+  // Tick; and jump to the right segment immediately when the app is visible again.
   useEffect(() => {
-    if (!running) return;
+    if (!running) return undefined;
+    setNow(Date.now());
     const id = setInterval(() => setNow(Date.now()), 250);
     const onVis = () => setNow(Date.now());
     document.addEventListener('visibilitychange', onVis);
-    let release = () => {};
-    keepAwake().then((r) => { release = r; });
-    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); release(); };
+    window.addEventListener('focus', onVis);
+    return () => { clearInterval(id); document.removeEventListener('visibilitychange', onVis); window.removeEventListener('focus', onVis); };
   }, [running]);
 
-  // Sound + vibration on every segment change.
+  // Sound on every segment change (only when it happens live, not after a long lock).
   useEffect(() => {
     if (!timer) { lastIndex.current = null; return; }
-    if (lastIndex.current !== null && pos.index !== lastIndex.current) {
+    if (lastIndex.current !== null && pos.index !== lastIndex.current && document.visibilityState === 'visible') {
       const kind = segs[pos.index]?.kind;
       cue(kind === 'run' ? 'run' : 'walk');
     }
@@ -82,10 +93,26 @@ export default function Run({ today, data, history }) {
   }, [pos.finished]);
 
   if (!info) {
-    return (<><TopBar title="ריצה" showBack /><main className="screen no-nav"><p className="empty">אין ריצה מתוכננת כרגע.</p></main></>);
+    return (
+      <main className="screen no-nav">
+        <header className="workout-head"><button className="icon-btn" aria-label="סגירה" onClick={() => go('today')}>✕</button></header>
+        <p className="empty">אין ריצה מתוכננת כרגע.</p>
+      </main>
+    );
   }
 
+  /** Re-plan lock-screen notifications for a timer state (cancels the old ones first). */
+  const withNotifications = async (t) => {
+    if (timer?.notifyIds?.length) notify.cancelRun(timer.notifyIds);
+    const base = { ...t, notifyIds: [] };
+    persist(base);
+    if (t.pausedAt) return;
+    const ids = await notify.scheduleRun(segs, base);
+    if (ids?.length) persist({ ...base, notifyIds: ids });
+  };
+
   function openForm(asPlanned) {
+    if (timer?.notifyIds?.length) notify.cancelRun(timer.notifyIds);
     const openMin = timer?.openRunSec ? Math.round(timer.openRunSec / 60) : null;
     setForm({
       completedAsPlanned: asPlanned,
@@ -95,12 +122,27 @@ export default function Run({ today, data, history }) {
     });
   }
 
-  const start = () => { unlockAudio(); cue('run'); persist({ date: today, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, openRunSec: null }); };
-  const pause = () => persist({ ...timer, pausedAt: Date.now() });
-  const resume = () => { unlockAudio(); persist({ ...timer, pausedTotal: timer.pausedTotal + (Date.now() - timer.pausedAt), pausedAt: null }); };
+  const start = () => {
+    unlockAudio(); cue('run');
+    withNotifications({ date: today, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, openRunSec: null });
+  };
+  const pause = () => withNotifications({ ...timer, pausedAt: Date.now() });
+  const resume = () => {
+    unlockAudio();
+    withNotifications({ ...timer, pausedTotal: timer.pausedTotal + (Date.now() - timer.pausedAt), pausedAt: null });
+  };
   const finishOpenRun = () => {
     const before = segs.slice(0, pos.index).reduce((a, s) => a + (s.sec || 0), 0);
-    persist({ ...timer, openRunSec: Math.max(1, pos.elapsed - before) });
+    withNotifications({ ...timer, openRunSec: Math.max(1, pos.elapsed - before) });
+  };
+  const skip = () => {
+    unlockAudio();
+    if (segs[pos.index]?.sec == null) { finishOpenRun(); return; }
+    // Move the start back by what is left of this segment → the next one starts now.
+    const left = pos.segRemaining ?? 0;
+    // (Works while paused too: it stays paused, on the next segment.)
+    withNotifications({ ...timer, startedAt: timer.startedAt - left * 1000 });
+    setNow(Date.now());
   };
 
   const save = async () => {
@@ -122,82 +164,117 @@ export default function Run({ today, data, history }) {
 
   const seg = segs[pos.index];
   const isRun = seg?.kind === 'run';
+  const segLen = seg?.sec ?? null;
+  const ringValue = !timer ? 0 : segLen ? pos.segElapsed / segLen : 1;
+  const clock = timer ? (pos.segRemaining != null ? pos.segRemaining : pos.segElapsed) : segs[0]?.sec || 0;
+  const next = segs[pos.index + 1];
+  const segItems = segs.map((s) => ({ weight: s.sec ?? OPEN_SEGMENT_WEIGHT_SEC, kind: s.kind === 'run' ? 'run' : 'walk' }));
+  const round = seg?.cycles > 1 && (seg.kind === 'run' || seg.kind === 'walk') ? `סבב ${seg.cycle} מתוך ${seg.cycles}` : null;
 
   return (
     <>
-      <TopBar title={info.race ? 'מרוץ' : 'ריצה'} showBack />
-      <main className="screen no-nav">
-        <Card>
-          <p className="big">{describeRun(info.run)}</p>
-          {info.run?.note && <p className="small">{info.run.note}</p>}
-          <p className="muted small">
-            שבוע ריצה {info.runWeek} · חימום {info.warm} דק' וקירור {info.cool} דק' בהליכה
-            {info.offDay && ' · הריצה הבאה של השבוע, לביצוע היום'}
-          </p>
-          {info.session && <p className="small">✓ ריצה נרשמה היום ({info.session.runMinutes} דק')</p>}
-        </Card>
+      <header className="workout-head">
+        <button className="icon-btn" aria-label="סגירה" onClick={() => go('today')}>✕</button>
+        <div className="grow stack" style={{ gap: 0 }}>
+          <b>{info.race ? 'מרוץ' : 'ריצה'}</b>
+          <span className="small muted">{round || describeRun(info.run)}</span>
+        </div>
+        {timer && !form && <Pill tone="ghost" dot={wake === 'on'}>{wake === 'on' ? 'מסך דלוק' : 'מסך רגיל'}</Pill>}
+      </header>
 
+      <main className="screen no-nav run">
         {!form && (
-          <Card className={`hero`}>
-            <div className={`timer-face ${isRun ? 'run' : ''}`} aria-live="polite">
-              <div className="phase">{timer ? seg?.label : 'מוכן?'}</div>
-              <div className="clock">
-                {timer
-                  ? pos.segRemaining != null ? fmtClock(pos.segRemaining) : fmtClock(pos.segElapsed)
-                  : fmtClock(segs[0]?.sec || 0)}
-              </div>
-              {timer && seg?.cycles > 1 && (seg.kind === 'run' || seg.kind === 'walk') && (
-                <div className="big">מחזור {seg.cycle} מתוך {seg.cycles}</div>
-              )}
-              {timer && segs[pos.index + 1] && (
-                <div className="muted">הבא: {segs[pos.index + 1].label}{segs[pos.index + 1].sec ? ` ${fmtClock(segs[pos.index + 1].sec)}` : ''}</div>
-              )}
-            </div>
-            <div className="progress"><div style={{ width: `${((pos.index + (timer ? 0.5 : 0)) / segs.length) * 100}%` }} /></div>
+          <>
+            {!timer && (
+              <Card>
+                <p className="big">{describeRun(info.run)}</p>
+                {info.run?.note && <p className="tip">{info.run.note}</p>}
+                <p className="small muted">
+                  שבוע ריצה <bdi>{info.runWeek}</bdi> · חימום <bdi>{info.warm} דק'</bdi> וקירור <bdi>{info.cool} דק'</bdi> בהליכה
+                  {info.offDay && ' · הריצה הבאה של השבוע, לביצוע היום'}
+                </p>
+                {info.session && <p className="small">✓ ריצה נרשמה היום (<bdi>{info.session.runMinutes} דק'</bdi>)</p>}
+              </Card>
+            )}
 
-            {!timer && <button className="btn primary block" onClick={start}>התחל</button>}
+            <div className="run-face" aria-live="polite">
+              <Ring size={300} stroke={14} value={ringValue}>
+                <div className="kilo-circle"><Kilo pose="run" size={112} /></div>
+                <span className={`pill ${timer && isRun ? 'accent' : ''} phase-pill`}>{timer ? seg?.label : 'מוכן?'}</span>
+                <div className="run-clock" role="timer"><bdi>{fmtClock(clock)}</bdi></div>
+              </Ring>
+              {timer && next && (
+                <p className="muted">הבא: {next.label}{next.sec ? <> <bdi>{fmtClock(next.sec)}</bdi></> : ''}</p>
+              )}
+              {timer?.pausedAt && <Pill tone="coral">בהשהיה</Pill>}
+            </div>
+
+            <Segments items={segItems} index={timer ? pos.index : -1}
+              progress={segLen ? pos.segElapsed / segLen : 0.5} label="שלבי הריצה" />
+
+            {!timer && (
+              <>
+                <Button variant="primary" block onClick={start}>יאללה, מתחילים</Button>
+                <Button variant="ghost" block onClick={() => openForm(true)}>רישום בלי טיימר</Button>
+              </>
+            )}
             {timer && seg?.sec == null && !timer.openRunSec && (
-              <button className="btn primary block" onClick={finishOpenRun}>סיימתי את הריצה</button>
+              <Button variant="primary" block onClick={finishOpenRun}>סיימתי את הריצה</Button>
             )}
             {timer && (
-              <div className="row">
+              <div className="run-controls">
+                <Button onClick={() => openForm(false)} aria-label="עצור וסיים">עצור</Button>
                 {timer.pausedAt
-                  ? <button className="btn primary grow" onClick={resume}>המשך</button>
-                  : <button className="btn grow" onClick={pause}>השהה</button>}
-                <button className="btn grow" onClick={() => openForm(false)}>סיום מוקדם</button>
+                  ? <Button variant="primary" className="big-btn" onClick={resume}>המשך</Button>
+                  : <Button variant="primary" className="big-btn" onClick={pause}>השהה</Button>}
+                <Button onClick={skip} aria-label="דלג לשלב הבא">דלג</Button>
               </div>
             )}
-            {!timer && <button className="btn ghost block" onClick={() => openForm(true)}>רישום בלי טיימר</button>}
-          </Card>
+            {timer && !notify.notificationsEnabled() && <p className="small muted" style={{ textAlign: 'center' }}>התראות כבויות · הטיימר ממשיך עם צליל</p>}
+          </>
         )}
 
         {form && (
-          <Card>
-            <h2>סיכום הריצה</h2>
-            <div className="stack" style={{ gap: 6 }}>
-              <span>הושלם כמתוכנן?</span>
-              <div className="segmented">
-                <button className={form.completedAsPlanned ? 'on' : ''} onClick={() => setForm({ ...form, completedAsPlanned: true })}>כן</button>
-                <button className={!form.completedAsPlanned ? 'on' : ''} onClick={() => setForm({ ...form, completedAsPlanned: false })}>לא</button>
+          <>
+            {form.completedAsPlanned && (
+              <div className="finish-hero">
+                <Kilo pose="celebrate" size={170} />
+                <h1>כל הכבוד!</h1>
               </div>
-            </div>
-            <label className="stack" style={{ gap: 4 }}>
-              <span>דקות ריצה רציפות (הקטע הארוך ביותר)</span>
-              <input className="input ltr" type="number" inputMode="decimal" value={form.runMinutes}
-                onChange={(e) => setForm({ ...form, runMinutes: e.target.value })} />
-            </label>
-            <PainPicker label="כאב ברך בזמן הריצה" value={form.kneePainDuring}
-              onChange={(v) => setForm({ ...form, kneePainDuring: v })} />
-            <label className="stack" style={{ gap: 4 }}>
-              <span>הערה</span>
-              <textarea className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
-            </label>
-            <button className="btn primary block" disabled={form.kneePainDuring == null} onClick={save}>שמירה</button>
-            {form.kneePainDuring == null && <p className="small muted">בחר דירוג כאב כדי לשמור</p>}
-            <button className="btn ghost block" onClick={() => setForm(null)}>חזרה לטיימר</button>
-          </Card>
+            )}
+            <Card>
+              <h2>סיכום הריצה</h2>
+              <div className="stack" style={{ gap: 6 }}>
+                <span>הושלם כמתוכנן?</span>
+                <div className="segmented">
+                  <button className={form.completedAsPlanned ? 'on' : ''} onClick={() => setForm({ ...form, completedAsPlanned: true })}>כן</button>
+                  <button className={!form.completedAsPlanned ? 'on' : ''} onClick={() => setForm({ ...form, completedAsPlanned: false })}>לא</button>
+                </div>
+              </div>
+              <label className="stack" style={{ gap: 4 }}>
+                <span>דקות ריצה רציפות (הקטע הארוך ביותר)</span>
+                <input className="input ltr" type="number" inputMode="decimal" value={form.runMinutes}
+                  onChange={(e) => setForm({ ...form, runMinutes: e.target.value })} />
+              </label>
+              <PainPicker label="כאב ברך בזמן הריצה" value={form.kneePainDuring}
+                onChange={(v) => setForm({ ...form, kneePainDuring: v })} />
+              <label className="stack" style={{ gap: 4 }}>
+                <span className="small muted">הערה (לא חובה)</span>
+                <textarea className="input" value={form.note} onChange={(e) => setForm({ ...form, note: e.target.value })} />
+              </label>
+            </Card>
+            <Button variant="primary" block disabled={form.kneePainDuring == null} onClick={save}>סיום</Button>
+            {form.kneePainDuring == null && <p className="small muted" style={{ textAlign: 'center' }}>בחר דירוג כאב כדי לשמור</p>}
+            {timer && !pos.finished && <Button variant="ghost" block onClick={() => { setForm(null); withNotifications(timer); }}>חזרה לטיימר</Button>}
+            <NextLine today={today} history={history} />
+          </>
         )}
       </main>
     </>
   );
+}
+
+function NextLine({ today, history }) {
+  const next = nextSession(today, history || {});
+  return next ? <p className="muted" style={{ textAlign: 'center' }}>הבא: {next.label}</p> : null;
 }

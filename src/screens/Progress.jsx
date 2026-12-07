@@ -10,8 +10,14 @@ import { formatHe } from '../logic/dates.js';
 const MAIN_LIFTS = ['bench', 'deadlift', 'db_ohp', 'pullup', 'hip_thrust'];
 const SHORT = { bench: 'לחיצת חזה', deadlift: 'דדליפט', db_ohp: 'לחיצת כתפיים', pullup: 'מתח', hip_thrust: 'דחיפת ירכיים' };
 
-const axis = { stroke: 'var(--muted)', fontSize: 12 };
-const tooltipStyle = { contentStyle: { background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 10, direction: 'rtl' } };
+// Lime line (green text colour in light mode, where lime has no contrast) and a coral second series.
+const MAIN = 'var(--accent-text)';
+const SECOND = 'var(--coral-text)'; // ≥3:1 as a line on white; plain coral in dark mode
+const axis = { fill: 'var(--muted)', fontSize: 12, fontFamily: 'Rubik, sans-serif' };
+const tooltipStyle = {
+  contentStyle: { background: 'var(--surface)', border: '1px solid var(--line)', borderRadius: 14, direction: 'rtl', color: 'var(--text)' },
+  labelStyle: { color: 'var(--muted)' },
+};
 
 function Chart({ data, lines, xKey = 'x', unit = '', domain = ['auto', 'auto'] }) {
   if (!data.length) return <p className="empty">אין עדיין נתונים</p>;
@@ -19,14 +25,14 @@ function Chart({ data, lines, xKey = 'x', unit = '', domain = ['auto', 'auto'] }
     <div className="chart-wrap">
       <ResponsiveContainer width="100%" height="100%">
         <LineChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -12 }}>
-          <CartesianGrid stroke="var(--border)" strokeDasharray="3 3" />
-          <XAxis dataKey={xKey} tick={axis} stroke="var(--border)" />
-          <YAxis tick={axis} stroke="var(--border)" domain={domain} unit={unit} />
+          <CartesianGrid stroke="var(--line)" strokeOpacity={0.5} vertical={false} />
+          <XAxis dataKey={xKey} tick={axis} stroke="var(--line)" tickLine={false} />
+          <YAxis tick={axis} axisLine={false} tickLine={false} domain={domain} unit={unit} />
           <Tooltip {...tooltipStyle} />
-          {lines.length > 1 && <Legend />}
+          {lines.length > 1 && <Legend wrapperStyle={{ fontFamily: 'Rubik, sans-serif' }} />}
           {lines.map((l) => (
             <Line key={l.key} type="monotone" dataKey={l.key} name={l.name} stroke={l.color}
-              strokeWidth={3} dot={{ r: 4 }} connectNulls isAnimationActive={false} />
+              strokeWidth={3.5} dot={{ r: 4, strokeWidth: 0, fill: l.color }} activeDot={{ r: 6 }} connectNulls isAnimationActive={false} />
           ))}
         </LineChart>
       </ResponsiveContainer>
@@ -78,33 +84,33 @@ export default function Progress({ data }) {
       <main className="screen">
         <Card>
           <h3>ממוצע משקל שבועי (ק"ג, לפי שבוע תוכנית)</h3>
-          <Chart data={weight} lines={[{ key: 'weight', name: 'משקל', color: 'var(--accent)' }]} />
+          <Chart data={weight} lines={[{ key: 'weight', name: 'משקל', color: MAIN }]} />
         </Card>
         <Card>
           <h3>היקף מותניים (ס"מ)</h3>
-          <Chart data={waist} lines={[{ key: 'waist', name: 'מותניים', color: 'var(--accent)' }]} />
+          <Chart data={waist} lines={[{ key: 'waist', name: 'מותניים', color: MAIN }]} />
         </Card>
         <Card>
           <h3>כאב ברך (0–10)</h3>
           <Chart data={knee} domain={[0, 10]} lines={[
-            { key: 'morning', name: 'בבוקר', color: 'var(--accent)' },
-            { key: 'during', name: 'בזמן פעילות', color: 'var(--series-2)' },
+            { key: 'morning', name: 'בבוקר', color: MAIN },
+            { key: 'during', name: 'בזמן פעילות', color: SECOND },
           ]} />
         </Card>
         <Card>
           <h3>משקל בתרגילים מרכזיים</h3>
           <div className="row wrap" style={{ gap: 6 }}>
             {MAIN_LIFTS.map((id) => (
-              <button key={id} className={`btn ${lift === id ? 'primary' : ''}`} style={{ minHeight: 44, padding: '6px 12px' }}
+              <button key={id} className={`pill lift-pill ${lift === id ? 'accent' : 'ghost'}`}
                 onClick={() => setLift(id)}>{SHORT[id]}</button>
             ))}
           </div>
           <p className="small muted">{exIdx[lift]?.name} · המשקל הגבוה בכל אימון</p>
-          <Chart data={liftData} lines={[{ key: 'weight', name: 'משקל', color: 'var(--accent)' }]} />
+          <Chart data={liftData} lines={[{ key: 'weight', name: 'משקל', color: MAIN }]} />
         </Card>
         <Card>
           <h3>דקות ריצה רציפות</h3>
-          <Chart data={runs} lines={[{ key: 'min', name: 'דקות', color: 'var(--accent)' }]} />
+          <Chart data={runs} lines={[{ key: 'min', name: 'דקות', color: MAIN }]} />
         </Card>
       </main>
     </>
