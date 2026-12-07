@@ -1,0 +1,16 @@
+node_modules/
+dist/
+dev-dist/
+.vercel/
+.env
+.env.*
+*.local
+
+# personal data — never commit logs or backups
+backups/
+*backup*.json
+5k-*.json
+!plan.json
+
+.DS_Store
+Thumbs.db

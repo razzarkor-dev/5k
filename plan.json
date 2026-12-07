@@ -1,0 +1,1644 @@
+{
+  "version": 1,
+  "name": "5k",
+  "startDate": "2026-11-23",
+  "raceDate": "2027-02-26",
+  "weeks": 14,
+  "rules": {
+    "painMaxDuring": 3,
+    "progression": "double",
+    "upperIncrementKg": 2.5,
+    "lowerIncrementKg": 5,
+    "plateauSessions": 3,
+    "plateauDropPct": 10,
+    "weight": {
+      "weighDays": [
+        "sun",
+        "wed",
+        "fri"
+      ],
+      "minWeeklyLossKg": 0.2,
+      "maxWeeklyLossKg": 0.7,
+      "consecutiveWeeks": 2,
+      "kcalAdjust": 150
+    },
+    "missedWorkoutDays": 3
+  },
+  "targets": {
+    "kcal": [
+      2200,
+      2300
+    ],
+    "protein": [
+      165,
+      190
+    ],
+    "fat": [
+      55,
+      70
+    ],
+    "carbs": [
+      240,
+      290
+    ],
+    "fiber_min": 30,
+    "water_l": 3
+  },
+  "schedule": {
+    "sun": {
+      "type": "rest",
+      "task": "kneeRoutine"
+    },
+    "mon": {
+      "type": "strength",
+      "workout": "A",
+      "time": "18:30"
+    },
+    "tue": {
+      "type": "run",
+      "slot": "tuesday",
+      "time": "18:30",
+      "task": "kneeRoutine"
+    },
+    "wed": {
+      "type": "strength",
+      "workout": "B",
+      "time": "17:45"
+    },
+    "thu": {
+      "type": "rest",
+      "task": "kneeRoutine"
+    },
+    "fri": {
+      "type": "strength",
+      "workout": "C",
+      "time": "09:00"
+    },
+    "sat": {
+      "type": "run",
+      "slot": "saturday",
+      "time": "08:30"
+    }
+  },
+  "phases": [
+    {
+      "id": "return",
+      "name": "חזרה",
+      "weeks": [
+        1,
+        4
+      ],
+      "sets": 3,
+      "effort": "6-7/10",
+      "deloadWeeks": [
+        4
+      ]
+    },
+    {
+      "id": "build",
+      "name": "בנייה",
+      "weeks": [
+        5,
+        9
+      ],
+      "sets": "3-4",
+      "effort": "7-8/10",
+      "deloadWeeks": [
+        8
+      ],
+      "swaps": [
+        {
+          "workout": "A",
+          "from": "goblet_box_squat",
+          "to": {
+            "id": "box_squat",
+            "name": "סקוואט מוט לספסל",
+            "startWeight": 50,
+            "repRange": [
+              8,
+              8
+            ]
+          },
+          "condition": "כאב ברך עד 2/10 שבועיים"
+        },
+        {
+          "workout": "B",
+          "from": "leg_ext_iso",
+          "to": {
+            "id": "leg_ext_slow",
+            "name": "פשיטת ברכיים איטית (3-0-3)",
+            "repRange": [
+              10,
+              10
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "id": "peak",
+      "name": "שיא",
+      "weeks": [
+        10,
+        12
+      ],
+      "sets": 3,
+      "effort": "7-8/10",
+      "note": "משקלי רגליים לא עולים; מוסיפים צעד עלייה 2x10 באימון C"
+    },
+    {
+      "id": "taper",
+      "name": "הורדת עומס ומרוץ",
+      "weeks": [
+        13,
+        14
+      ],
+      "sets": 2,
+      "effort": "6/10",
+      "note": "שבוע 14: רק A בשני"
+    }
+  ],
+  "workouts": {
+    "A": {
+      "title": "אימון A",
+      "exercises": [
+        {
+          "id": "wallsit",
+          "name": "ישיבה על הקיר (איזומטרי)",
+          "kind": "time",
+          "sets": 5,
+          "startWeight": null,
+          "weightUnit": "bodyweight",
+          "increment": null,
+          "restSec": 60,
+          "note": "ברכיים בכ-70°",
+          "durationSec": 45,
+          "region": "lower",
+          "kneeLoad": true
+        },
+        {
+          "id": "goblet_box_squat",
+          "name": "סקוואט גובלט לספסל",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 20,
+          "weightUnit": "kg_dumbbell",
+          "increment": 2.5,
+          "restSec": 120,
+          "note": "קצב 3-1-1, ספסל בגובה הברך",
+          "repRange": [
+            8,
+            10
+          ],
+          "region": "lower",
+          "kneeLoad": true
+        },
+        {
+          "id": "bench",
+          "name": "לחיצת חזה במוט",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 55,
+          "weightUnit": "kg_total",
+          "increment": 2.5,
+          "restSec": 150,
+          "note": "",
+          "repRange": [
+            8,
+            10
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "db_row",
+          "name": "חתירה בדמבל על ספסל שיפוע",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 22.5,
+          "weightUnit": "kg_each",
+          "increment": 2.5,
+          "restSec": 90,
+          "note": "",
+          "repRange": [
+            10,
+            12
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "rdl",
+          "name": "דדליפט רומני",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 50,
+          "weightUnit": "kg_total",
+          "increment": 5,
+          "restSec": 120,
+          "note": "",
+          "repRange": [
+            10,
+            10
+          ],
+          "region": "lower",
+          "kneeLoad": false
+        },
+        {
+          "id": "lateral_raise",
+          "name": "הרחקת כתפיים",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 8,
+          "weightUnit": "kg_each",
+          "increment": 1,
+          "restSec": 60,
+          "note": "",
+          "repRange": [
+            12,
+            15
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "plank",
+          "name": "פלאנק",
+          "kind": "time",
+          "sets": 3,
+          "startWeight": null,
+          "weightUnit": "bodyweight",
+          "increment": null,
+          "restSec": 45,
+          "note": "",
+          "durationSec": 40,
+          "region": "core",
+          "kneeLoad": false
+        }
+      ]
+    },
+    "B": {
+      "title": "אימון B",
+      "exercises": [
+        {
+          "id": "leg_ext_iso",
+          "name": "פשיטת ברכיים במכונה (איזומטרי)",
+          "kind": "time",
+          "sets": 5,
+          "startWeight": null,
+          "weightUnit": "machine",
+          "increment": null,
+          "restSec": 60,
+          "note": "מאמץ 7/10, זווית כ-60°",
+          "durationSec": 45,
+          "region": "lower",
+          "kneeLoad": true
+        },
+        {
+          "id": "deadlift",
+          "name": "דדליפט",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 55,
+          "weightUnit": "kg_total",
+          "increment": 5,
+          "restSec": 180,
+          "note": "",
+          "repRange": [
+            6,
+            8
+          ],
+          "region": "lower",
+          "kneeLoad": false
+        },
+        {
+          "id": "db_ohp",
+          "name": "לחיצת כתפיים בדמבלים",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 12.5,
+          "weightUnit": "kg_each",
+          "increment": 2.5,
+          "restSec": 120,
+          "note": "",
+          "repRange": [
+            8,
+            10
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "pullup",
+          "name": "מתח",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 0,
+          "weightUnit": "kg_added",
+          "increment": 2.5,
+          "restSec": 120,
+          "note": "משקל נוסף חוזר בשלב הבנייה",
+          "repRange": [
+            6,
+            8
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "hip_thrust",
+          "name": "דחיפת ירכיים במוט",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 60,
+          "weightUnit": "kg_total",
+          "increment": 5,
+          "restSec": 90,
+          "note": "עצירה של שנייה למעלה",
+          "repRange": [
+            10,
+            10
+          ],
+          "region": "lower",
+          "kneeLoad": false
+        },
+        {
+          "id": "farmer_walk",
+          "name": "הליכת חקלאי",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 24,
+          "weightUnit": "kg_each",
+          "increment": 2,
+          "restSec": 60,
+          "note": "חזרות = מטרים",
+          "repRange": [
+            30,
+            30
+          ],
+          "region": "lower",
+          "kneeLoad": false
+        },
+        {
+          "id": "side_plank",
+          "name": "פלאנק צדי",
+          "kind": "time",
+          "sets": 3,
+          "startWeight": null,
+          "weightUnit": "bodyweight",
+          "increment": null,
+          "restSec": 45,
+          "note": "לכל צד",
+          "durationSec": 30,
+          "region": "core",
+          "kneeLoad": false
+        }
+      ]
+    },
+    "C": {
+      "title": "אימון C",
+      "exercises": [
+        {
+          "id": "wallsit_c",
+          "name": "ישיבה על הקיר (איזומטרי)",
+          "kind": "time",
+          "sets": 3,
+          "startWeight": null,
+          "weightUnit": "bodyweight",
+          "increment": null,
+          "restSec": 60,
+          "note": "",
+          "durationSec": 45,
+          "region": "lower",
+          "kneeLoad": true
+        },
+        {
+          "id": "leg_press",
+          "name": "לחיצת רגליים (טווח חלקי)",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": null,
+          "weightUnit": "machine",
+          "increment": 5,
+          "restSec": 120,
+          "note": "עד ברך ב-90°, מאמץ 6/10",
+          "repRange": [
+            10,
+            12
+          ],
+          "region": "lower",
+          "kneeLoad": true
+        },
+        {
+          "id": "incline_db",
+          "name": "לחיצת חזה עליון בדמבלים",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 22.5,
+          "weightUnit": "kg_each",
+          "increment": 2.5,
+          "restSec": 120,
+          "note": "",
+          "repRange": [
+            10,
+            10
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "pulldown",
+          "name": "פולי עליון",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 55,
+          "weightUnit": "kg_total",
+          "increment": 2.5,
+          "restSec": 90,
+          "note": "",
+          "repRange": [
+            10,
+            12
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        },
+        {
+          "id": "back_ext",
+          "name": "פשיטת גב",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 0,
+          "weightUnit": "kg_added",
+          "increment": 2.5,
+          "restSec": 60,
+          "note": "",
+          "repRange": [
+            12,
+            12
+          ],
+          "region": "core",
+          "kneeLoad": false
+        },
+        {
+          "id": "calf_raise",
+          "name": "הרמות עקב בעמידה",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 20,
+          "weightUnit": "kg_each",
+          "increment": 2.5,
+          "restSec": 60,
+          "note": "",
+          "repRange": [
+            15,
+            15
+          ],
+          "region": "lower",
+          "kneeLoad": false
+        },
+        {
+          "id": "arms",
+          "name": "כפיפת מרפקים + פשיטה בכבל (סופרסט)",
+          "kind": "reps",
+          "sets": 3,
+          "startWeight": 12,
+          "weightUnit": "kg_each",
+          "increment": 1,
+          "restSec": 60,
+          "note": "פשיטה בכבל: 25 ק\"ג",
+          "repRange": [
+            12,
+            12
+          ],
+          "region": "upper",
+          "kneeLoad": false
+        }
+      ]
+    }
+  },
+  "warmup": "5 דק' אופניים → הליכה צידית עם גומייה 2×12 → גשר ישבן 2×12 → סקוואט לספסל 1×10",
+  "kneeRoutine": [
+    "ישיבה על הקיר 4×45 שנ'",
+    "הרמת רגל בשכיבה על הצד 2×15 לצד",
+    "גשר ישבן רגל אחת 2×10 לצד",
+    "גלגול ירך קדמית 60 שנ' לרגל",
+    "מתיחת מכופף ירך 2×45 שנ' לצד",
+    "ניעוד קרסול 10 לצד"
+  ],
+  "runWeeks": [
+    {
+      "week": 1,
+      "startDate": "2026-11-23",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 8,
+        "runMin": 1,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 8,
+        "runMin": 1,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 2,
+      "startDate": "2026-11-30",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 6,
+        "runMin": 2,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 6,
+        "runMin": 2,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 3,
+      "startDate": "2026-12-07",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 5,
+        "runMin": 3,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 5,
+        "runMin": 3,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 4,
+      "startDate": "2026-12-14",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 4,
+        "runMin": 3,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 4,
+        "runMin": 3,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 5,
+      "startDate": "2026-12-21",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 4,
+        "runMin": 5,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 4,
+        "runMin": 5,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 6,
+      "startDate": "2026-12-28",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 3,
+        "runMin": 7,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 3,
+        "runMin": 7,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 7,
+      "startDate": "2027-01-04",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 3,
+        "runMin": 8,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 2,
+        "runMin": 12,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 8,
+      "startDate": "2027-01-11",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 2,
+        "runMin": 10,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "intervals",
+        "reps": 2,
+        "runMin": 10,
+        "walkMin": 2
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 9,
+      "startDate": "2027-01-18",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 2,
+        "runMin": 12,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "continuous",
+        "runMin": 20,
+        "label": "רציף"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 10,
+      "startDate": "2027-01-25",
+      "tuesday": {
+        "type": "intervals",
+        "reps": 2,
+        "runMin": 12,
+        "walkMin": 2
+      },
+      "saturday": {
+        "type": "continuous",
+        "runMin": 25,
+        "label": "רציף"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 11,
+      "startDate": "2027-02-01",
+      "tuesday": {
+        "type": "continuous",
+        "runMin": 20,
+        "label": "רציף"
+      },
+      "saturday": {
+        "type": "continuous",
+        "runMin": 30,
+        "label": "רציף"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 12,
+      "startDate": "2027-02-08",
+      "tuesday": {
+        "type": "continuous",
+        "runMin": 20,
+        "label": "רציף"
+      },
+      "saturday": {
+        "type": "timeTrial",
+        "distanceKm": 5,
+        "label": "ניסיון 5 ק\"מ עם שעון"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 13,
+      "startDate": "2027-02-15",
+      "tuesday": {
+        "type": "continuous",
+        "runMin": 25,
+        "label": "רציף"
+      },
+      "saturday": {
+        "type": "continuous",
+        "runMin": 20,
+        "label": "קל"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    },
+    {
+      "week": 14,
+      "startDate": "2027-02-22",
+      "tuesday": {
+        "type": "continuous",
+        "runMin": 15,
+        "label": "קל"
+      },
+      "saturday": {
+        "type": "race",
+        "distanceKm": 5,
+        "date": "2027-02-26",
+        "label": "מרוץ"
+      },
+      "warmupWalkMin": 5,
+      "cooldownWalkMin": 5
+    }
+  ],
+  "menus": [
+    {
+      "id": "1",
+      "title": "עוף ואורז",
+      "meals": [
+        {
+          "time": "09:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "משקה חלבון GO קפה",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "לחם מלא",
+              "amount": 70,
+              "unit": "g"
+            },
+            {
+              "name": "ביצים",
+              "amount": 110,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 100,
+              "unit": "g"
+            }
+          ],
+          "kcal": 512,
+          "protein": 48,
+          "fat": 15,
+          "carbs": 46
+        },
+        {
+          "time": "12:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "מעדן חלבון GO",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "תפוח",
+              "amount": 150,
+              "unit": "g"
+            }
+          ],
+          "kcal": 228,
+          "protein": 20,
+          "fat": 2,
+          "carbs": 35
+        },
+        {
+          "time": "14:00",
+          "kosherType": "meat",
+          "items": [
+            {
+              "name": "חזה עוף (מבושל)",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "אורז מבושל",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות מבושלים",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "שמן זית",
+              "amount": 5,
+              "unit": "g"
+            }
+          ],
+          "kcal": 547,
+          "protein": 55,
+          "fat": 11,
+          "carbs": 53
+        },
+        {
+          "time": "17:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "בננה",
+              "amount": 120,
+              "unit": "g"
+            },
+            {
+              "name": "חטיף סלים דליס",
+              "amount": 1,
+              "unit": "יח'"
+            }
+          ],
+          "kcal": 206,
+          "protein": 3,
+          "fat": 4,
+          "carbs": 43
+        },
+        {
+          "time": "20:30",
+          "kosherType": "parve",
+          "items": [
+            {
+              "name": "ביצים",
+              "amount": 110,
+              "unit": "g"
+            },
+            {
+              "name": "טונה במים (מסוננת)",
+              "amount": 80,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 250,
+              "unit": "g"
+            },
+            {
+              "name": "שמן זית",
+              "amount": 10,
+              "unit": "g"
+            },
+            {
+              "name": "פיתה מלאה",
+              "amount": 80,
+              "unit": "g"
+            }
+          ],
+          "kcal": 601,
+          "protein": 45,
+          "fat": 24,
+          "carbs": 55
+        },
+        {
+          "time": "22:30",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "יוגורט יווני 0%",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "פירות יער קפואים",
+              "amount": 100,
+              "unit": "g"
+            },
+            {
+              "name": "שוקולד מריר 70%",
+              "amount": 10,
+              "unit": "g"
+            }
+          ],
+          "kcal": 174,
+          "protein": 16,
+          "fat": 5,
+          "carbs": 18
+        }
+      ],
+      "totals": {
+        "kcal": 2269,
+        "protein": 188,
+        "fat": 61,
+        "carbs": 250,
+        "fiber": 32,
+        "calcium_mg": 1199,
+        "iron_mg": 16.4,
+        "magnesium_mg": 463,
+        "potassium_mg": 4395,
+        "sodium_mg": 1847
+      }
+    },
+    {
+      "id": "2",
+      "title": "הודו, בורגול ובקר",
+      "meals": [
+        {
+          "time": "09:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "משקה חלבון GO קפה",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "לחם מלא",
+              "amount": 70,
+              "unit": "g"
+            },
+            {
+              "name": "גבינה לבנה 5%",
+              "amount": 60,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 100,
+              "unit": "g"
+            }
+          ],
+          "kcal": 412,
+          "protein": 40,
+          "fat": 8,
+          "carbs": 47
+        },
+        {
+          "time": "12:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "מעדן חלבון GO",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "תפוז",
+              "amount": 150,
+              "unit": "g"
+            }
+          ],
+          "kcal": 220,
+          "protein": 21,
+          "fat": 2,
+          "carbs": 32
+        },
+        {
+          "time": "14:00",
+          "kosherType": "meat",
+          "items": [
+            {
+              "name": "חזה הודו (מבושל)",
+              "amount": 180,
+              "unit": "g"
+            },
+            {
+              "name": "בורגול מבושל",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות מבושלים",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "טחינה גולמית",
+              "amount": 15,
+              "unit": "g"
+            }
+          ],
+          "kcal": 580,
+          "protein": 68,
+          "fat": 13,
+          "carbs": 51
+        },
+        {
+          "time": "17:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "בננה",
+              "amount": 120,
+              "unit": "g"
+            },
+            {
+              "name": "חטיף סלים דליס",
+              "amount": 1,
+              "unit": "יח'"
+            }
+          ],
+          "kcal": 206,
+          "protein": 3,
+          "fat": 4,
+          "carbs": 43
+        },
+        {
+          "time": "20:30",
+          "kosherType": "meat",
+          "items": [
+            {
+              "name": "בקר טחון 5% (מבושל)",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "תפוח אדמה אפוי",
+              "amount": 250,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "שמן זית",
+              "amount": 10,
+              "unit": "g"
+            }
+          ],
+          "kcal": 607,
+          "protein": 46,
+          "fat": 20,
+          "carbs": 60
+        },
+        {
+          "time": "22:30",
+          "kosherType": "parve",
+          "items": [
+            {
+              "name": "פופקורן (אוויר)",
+              "amount": 25,
+              "unit": "g"
+            },
+            {
+              "name": "שקדים",
+              "amount": 15,
+              "unit": "g"
+            }
+          ],
+          "kcal": 184,
+          "protein": 6,
+          "fat": 9,
+          "carbs": 23
+        }
+      ],
+      "totals": {
+        "kcal": 2209,
+        "protein": 183,
+        "fat": 55,
+        "carbs": 256,
+        "fiber": 43,
+        "calcium_mg": 1088,
+        "iron_mg": 18.0,
+        "magnesium_mg": 566,
+        "potassium_mg": 5761,
+        "sodium_mg": 1151
+      }
+    },
+    {
+      "id": "3",
+      "title": "סלמון ושקשוקה",
+      "meals": [
+        {
+          "time": "09:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "משקה חלבון GO קפה",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "לחם מלא",
+              "amount": 70,
+              "unit": "g"
+            },
+            {
+              "name": "ביצים",
+              "amount": 110,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 100,
+              "unit": "g"
+            }
+          ],
+          "kcal": 512,
+          "protein": 48,
+          "fat": 15,
+          "carbs": 46
+        },
+        {
+          "time": "12:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "מעדן חלבון GO",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "תפוח",
+              "amount": 150,
+              "unit": "g"
+            }
+          ],
+          "kcal": 228,
+          "protein": 20,
+          "fat": 2,
+          "carbs": 35
+        },
+        {
+          "time": "14:00",
+          "kosherType": "parve",
+          "items": [
+            {
+              "name": "סלמון (מבושל)",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "בטטה אפויה",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות מבושלים",
+              "amount": 200,
+              "unit": "g"
+            }
+          ],
+          "kcal": 549,
+          "protein": 42,
+          "fat": 19,
+          "carbs": 53
+        },
+        {
+          "time": "17:00",
+          "kosherType": "parve",
+          "items": [
+            {
+              "name": "בננה",
+              "amount": 120,
+              "unit": "g"
+            },
+            {
+              "name": "תמרים",
+              "amount": 15,
+              "unit": "g"
+            }
+          ],
+          "kcal": 148,
+          "protein": 2,
+          "fat": 0,
+          "carbs": 39
+        },
+        {
+          "time": "20:30",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "ביצים",
+              "amount": 165,
+              "unit": "g"
+            },
+            {
+              "name": "רסק/עגבניות מרוסקות",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "שמן זית",
+              "amount": 5,
+              "unit": "g"
+            },
+            {
+              "name": "לחם מלא",
+              "amount": 70,
+              "unit": "g"
+            },
+            {
+              "name": "גבינה לבנה 5%",
+              "amount": 50,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 150,
+              "unit": "g"
+            }
+          ],
+          "kcal": 597,
+          "protein": 38,
+          "fat": 27,
+          "carbs": 53
+        },
+        {
+          "time": "22:30",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "יוגורט יווני 0%",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "פירות יער קפואים",
+              "amount": 100,
+              "unit": "g"
+            },
+            {
+              "name": "שקדים",
+              "amount": 10,
+              "unit": "g"
+            }
+          ],
+          "kcal": 200,
+          "protein": 23,
+          "fat": 5,
+          "carbs": 18
+        }
+      ],
+      "totals": {
+        "kcal": 2234,
+        "protein": 173,
+        "fat": 68,
+        "carbs": 244,
+        "fiber": 39,
+        "calcium_mg": 1534,
+        "iron_mg": 16.1,
+        "magnesium_mg": 524,
+        "potassium_mg": 5946,
+        "sodium_mg": 1835
+      }
+    },
+    {
+      "id": "4",
+      "title": "עוף עם עדשים, פסטה עם טונה",
+      "meals": [
+        {
+          "time": "09:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "משקה חלבון GO קפה",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "פיתה מלאה",
+              "amount": 80,
+              "unit": "g"
+            },
+            {
+              "name": "גבינה לבנה 5%",
+              "amount": 60,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 100,
+              "unit": "g"
+            }
+          ],
+          "kcal": 450,
+          "protein": 39,
+          "fat": 7,
+          "carbs": 61
+        },
+        {
+          "time": "12:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "מעדן חלבון GO",
+              "amount": 1,
+              "unit": "יח'"
+            },
+            {
+              "name": "בננה",
+              "amount": 120,
+              "unit": "g"
+            }
+          ],
+          "kcal": 257,
+          "protein": 21,
+          "fat": 2,
+          "carbs": 42
+        },
+        {
+          "time": "14:00",
+          "kosherType": "meat",
+          "items": [
+            {
+              "name": "חזה עוף (מבושל)",
+              "amount": 130,
+              "unit": "g"
+            },
+            {
+              "name": "עדשים מבושלות",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "אורז מבושל",
+              "amount": 100,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות מבושלים",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "טחינה גולמית",
+              "amount": 15,
+              "unit": "g"
+            }
+          ],
+          "kcal": 653,
+          "protein": 63,
+          "fat": 14,
+          "carbs": 69
+        },
+        {
+          "time": "17:00",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "תפוח",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "חטיף סלים דליס",
+              "amount": 1,
+              "unit": "יח'"
+            }
+          ],
+          "kcal": 177,
+          "protein": 2,
+          "fat": 4,
+          "carbs": 36
+        },
+        {
+          "time": "20:30",
+          "kosherType": "parve",
+          "items": [
+            {
+              "name": "פסטה מבושלת",
+              "amount": 160,
+              "unit": "g"
+            },
+            {
+              "name": "טונה במים (מסוננת)",
+              "amount": 100,
+              "unit": "g"
+            },
+            {
+              "name": "רסק/עגבניות מרוסקות",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "ירקות לסלט",
+              "amount": 150,
+              "unit": "g"
+            },
+            {
+              "name": "שמן זית",
+              "amount": 10,
+              "unit": "g"
+            }
+          ],
+          "kcal": 535,
+          "protein": 39,
+          "fat": 13,
+          "carbs": 66
+        },
+        {
+          "time": "22:30",
+          "kosherType": "dairy",
+          "items": [
+            {
+              "name": "יוגורט יווני 0%",
+              "amount": 200,
+              "unit": "g"
+            },
+            {
+              "name": "פירות יער קפואים",
+              "amount": 100,
+              "unit": "g"
+            },
+            {
+              "name": "שוקולד מריר 70%",
+              "amount": 10,
+              "unit": "g"
+            }
+          ],
+          "kcal": 202,
+          "protein": 22,
+          "fat": 5,
+          "carbs": 20
+        }
+      ],
+      "totals": {
+        "kcal": 2274,
+        "protein": 186,
+        "fat": 45,
+        "carbs": 294,
+        "fiber": 44,
+        "calcium_mg": 1146,
+        "iron_mg": 18.0,
+        "magnesium_mg": 495,
+        "potassium_mg": 4788,
+        "sodium_mg": 1532
+      }
+    }
+  ],
+  "menuRotation": {
+    "sun": "1",
+    "mon": "2",
+    "tue": "3",
+    "wed": "4",
+    "thu": "1",
+    "fri": "2",
+    "sat": "3"
+  },
+  "swaps": {
+    "carbs": [
+      "אורז מבושל 150 גר'",
+      "תפוח אדמה או בטטה 200 גר'",
+      "בורגול מבושל 220 גר'",
+      "פסטה מבושלת 130 גר'",
+      "פיתה מלאה 75 גר'",
+      "2 פרוסות לחם מלא 80 גר'"
+    ],
+    "protein": [
+      "חזה עוף/הודו מבושל 100 גר'",
+      "טונה במים 115 גר'",
+      "בקר 5% מבושל 120 גר'",
+      "סלמון 135 גר'",
+      "4 חלבונים + ביצה",
+      "משקה GO + 5 גר'"
+    ]
+  },
+  "shopping": [
+    {
+      "section": "בשר ודגים",
+      "item": "חזה עוף (נא)",
+      "me": "600 גר'",
+      "two": "1 ק\"ג"
+    },
+    {
+      "section": "בשר ודגים",
+      "item": "חזה הודו (נא)",
+      "me": "500 גר'",
+      "two": "850 גר'"
+    },
+    {
+      "section": "בשר ודגים",
+      "item": "בקר טחון 5%",
+      "me": "400 גר'",
+      "two": "700 גר'"
+    },
+    {
+      "section": "בשר ודגים",
+      "item": "פילה סלמון",
+      "me": "400 גר'",
+      "two": "650 גר'"
+    },
+    {
+      "section": "בשר ודגים",
+      "item": "טונה במים",
+      "me": "3 קופסאות",
+      "two": "5 קופסאות"
+    },
+    {
+      "section": "מקרר",
+      "item": "ביצים",
+      "me": "18",
+      "two": "תבנית 30"
+    },
+    {
+      "section": "מקרר",
+      "item": "משקה חלבון GO קפה",
+      "me": "7",
+      "two": "7"
+    },
+    {
+      "section": "מקרר",
+      "item": "מעדן חלבון GO",
+      "me": "7",
+      "two": "7"
+    },
+    {
+      "section": "מקרר",
+      "item": "יוגורט יווני 0%",
+      "me": "900 גר'",
+      "two": "900 גר'"
+    },
+    {
+      "section": "מקרר",
+      "item": "גבינה לבנה 5%",
+      "me": "2 × 250 גר'",
+      "two": "3 × 250 גר'"
+    },
+    {
+      "section": "ירקות",
+      "item": "עגבניות, מלפפונים, פלפלים",
+      "me": "2 ק\"ג",
+      "two": "3.5 ק\"ג"
+    },
+    {
+      "section": "ירקות",
+      "item": "ברוקולי, כרובית, שעועית קפואים",
+      "me": "1.4 ק\"ג",
+      "two": "2.4 ק\"ג"
+    },
+    {
+      "section": "ירקות",
+      "item": "תפוחי אדמה",
+      "me": "550 גר'",
+      "two": "1 ק\"ג"
+    },
+    {
+      "section": "ירקות",
+      "item": "בטטות",
+      "me": "450 גר'",
+      "two": "800 גר'"
+    },
+    {
+      "section": "פירות",
+      "item": "בננות",
+      "me": "7",
+      "two": "10"
+    },
+    {
+      "section": "פירות",
+      "item": "תפוחים",
+      "me": "5",
+      "two": "8"
+    },
+    {
+      "section": "פירות",
+      "item": "תפוזים",
+      "me": "2",
+      "two": "4"
+    },
+    {
+      "section": "פירות",
+      "item": "פירות יער קפואים",
+      "me": "500 גר'",
+      "two": "800 גר'"
+    },
+    {
+      "section": "מאפייה",
+      "item": "לחם מלא",
+      "me": "כיכר",
+      "two": "כיכר וחצי"
+    },
+    {
+      "section": "מאפייה",
+      "item": "פיתות מלאות",
+      "me": "3",
+      "two": "חבילה"
+    },
+    {
+      "section": "חטיפים",
+      "item": "סלים דליס שוקולד",
+      "me": "5",
+      "two": "5"
+    },
+    {
+      "section": "מזווה",
+      "item": "עגבניות מרוסקות",
+      "me": "פחית 800 גר'",
+      "two": "2 פחיות"
+    }
+  ]
+}
