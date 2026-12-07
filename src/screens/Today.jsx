@@ -4,11 +4,14 @@ import { plan, getMenu, menuIdForDay } from '../plan/index.js';
 import { todayPlan } from '../logic/schedule.js';
 import { describeRun } from '../logic/runPlan.js';
 import { DAY_NAMES_HE, formatHe } from '../logic/dates.js';
+import { WeighIn, MorningKnee, KneeRoutine } from '../components/MorningTasks.jsx';
 
 const TYPE_LABEL = { strength: 'אימון כוח', run: 'ריצה', rest: 'מנוחה', race: 'מרוץ' };
 
-export default function Today({ today, history = {} }) {
+export default function Today({ today, history = {}, data }) {
   const tp = todayPlan(today, history);
+  const body = data.bodyEntries.find((b) => b.date === today);
+  const active = tp.status === 'active';
 
   return (
     <>
@@ -16,7 +19,9 @@ export default function Today({ today, history = {} }) {
       <main className="screen">
         <Header tp={tp} />
         <MainCard tp={tp} />
-        {tp.kneeRoutine && <KneeRoutinePreview />}
+        {active && tp.weighDay && <WeighIn today={today} entry={body} />}
+        {active && <MorningKnee today={today} entry={body} />}
+        {active && tp.kneeRoutine && <KneeRoutine today={today} checked={data.meta['kneeRoutine:' + today] || []} />}
         <MenuPreview today={today} dayKey={tp.dayKey} />
       </main>
     </>
@@ -88,17 +93,6 @@ function MainCard({ tp }) {
     );
   }
   return null;
-}
-
-function KneeRoutinePreview() {
-  return (
-    <Card>
-      <h3>שגרת ברך</h3>
-      <ul className="plain">
-        {plan.kneeRoutine.map((x) => <li key={x}>• {x}</li>)}
-      </ul>
-    </Card>
-  );
 }
 
 function MenuPreview({ dayKey }) {

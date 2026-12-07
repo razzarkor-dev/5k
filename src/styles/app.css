@@ -9,6 +9,7 @@
   --accent: #c2410c; /* the one primary-action color — 5.2:1 with white */
   --on-accent: #ffffff;
   --accent-soft: #fde7dc;
+  --series-2: #1d4ed8;
   --ok: #15803d;
   --warn: #a16207;
   --danger: #b91c1c;
@@ -30,6 +31,7 @@
     --accent: #fb923c; /* 8.6:1 with --on-accent */
     --on-accent: #141414;
     --accent-soft: #3a2316;
+    --series-2: #60a5fa;
     --ok: #4ade80;
     --warn: #facc15;
     --danger: #f87171;
@@ -238,3 +240,7 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 /* ---------- Install gate ---------- */
 .gate { min-height: 100dvh; display: flex; flex-direction: column; justify-content: center; gap: 18px; padding: 24px; max-width: 430px; margin: 0 auto; }
 .gate ol { padding-inline-start: 22px; margin: 0; display: flex; flex-direction: column; gap: 8px; }
+
+/* ---------- Slider (morning knee pain) ---------- */
+.slider { width: 100%; height: var(--tap); accent-color: var(--accent); }
+.slider::-webkit-slider-thumb { width: 32px; height: 32px; }

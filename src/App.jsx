@@ -1,9 +1,11 @@
-import { useMemo } from 'react';
+import { lazy, Suspense, useMemo } from 'react';
 import { useRoute } from './components/router.js';
 import BottomNav from './components/BottomNav.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
 import Run from './screens/Run.jsx';
+// Recharts is heavy: load the progress screen only when opened (still precached for offline).
+const Progress = lazy(() => import('./screens/Progress.jsx'));
 import { useAppData } from './db/index.js';
 import { getToday } from './logic/dates.js';
 
@@ -26,6 +28,9 @@ export default function App() {
       break;
     case 'run':
       screen = <Run today={today} data={data} history={history} />;
+      break;
+    case 'progress':
+      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><Progress data={data} /></Suspense>;
       break;
     default:
       screen = <Today today={today} history={history} data={data} />;
