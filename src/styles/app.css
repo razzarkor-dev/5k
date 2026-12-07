@@ -244,3 +244,9 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
 /* ---------- Slider (morning knee pain) ---------- */
 .slider { width: 100%; height: var(--tap); accent-color: var(--accent); }
 .slider::-webkit-slider-thumb { width: 32px; height: 32px; }
+
+/* ---------- Browser-mode banner ---------- */
+.browser-banner {
+  background: var(--warn); color: #141414; text-align: center;
+  font-size: 0.8rem; font-weight: 700; padding: 4px 8px;
+}

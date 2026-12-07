@@ -39,7 +39,7 @@ export default function Progress({ data }) {
   const exIdx = useMemo(() => exerciseIndex(), []);
 
   const weight = useMemo(
-    () => weeklyAvgWeight(data.bodyEntries).map((w) => ({ x: `ש${w.week}`, weight: w.avg })),
+    () => weeklyAvgWeight(data.bodyEntries).map((w) => ({ x: String(w.week), weight: w.avg })),
     [data.bodyEntries]
   );
   const waist = useMemo(
@@ -77,7 +77,7 @@ export default function Progress({ data }) {
       <TopBar title="התקדמות" settings />
       <main className="screen">
         <Card>
-          <h3>ממוצע משקל שבועי (ק"ג)</h3>
+          <h3>ממוצע משקל שבועי (ק"ג, לפי שבוע תוכנית)</h3>
           <Chart data={weight} lines={[{ key: 'weight', name: 'משקל', color: 'var(--accent)' }]} />
         </Card>
         <Card>

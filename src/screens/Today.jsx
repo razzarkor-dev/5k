@@ -5,6 +5,8 @@ import { todayPlan } from '../logic/schedule.js';
 import { describeRun } from '../logic/runPlan.js';
 import { DAY_NAMES_HE, formatHe } from '../logic/dates.js';
 import { WeighIn, MorningKnee, KneeRoutine } from '../components/MorningTasks.jsx';
+import Alerts from '../components/Alerts.jsx';
+import { collectAlerts } from '../logic/alerts.js';
 
 const TYPE_LABEL = { strength: 'אימון כוח', run: 'ריצה', rest: 'מנוחה', race: 'מרוץ' };
 
@@ -12,6 +14,7 @@ export default function Today({ today, history = {}, data }) {
   const tp = todayPlan(today, history);
   const body = data.bodyEntries.find((b) => b.date === today);
   const active = tp.status === 'active';
+  const alerts = data.ready ? collectAlerts(today, data) : [];
 
   return (
     <>
@@ -19,6 +22,7 @@ export default function Today({ today, history = {}, data }) {
       <main className="screen">
         <Header tp={tp} />
         <MainCard tp={tp} />
+        <Alerts alerts={alerts} today={today} runWeekShift={history.runWeekShift || 0} />
         {active && tp.weighDay && <WeighIn today={today} entry={body} />}
         {active && <MorningKnee today={today} entry={body} />}
         {active && tp.kneeRoutine && <KneeRoutine today={today} checked={data.meta['kneeRoutine:' + today] || []} />}

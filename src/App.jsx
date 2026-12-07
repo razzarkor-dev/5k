@@ -1,27 +1,44 @@
-import { lazy, Suspense, useMemo } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useRoute } from './components/router.js';
 import BottomNav from './components/BottomNav.jsx';
+import InstallGate, { isStandalone } from './components/InstallGate.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
 import Run from './screens/Run.jsx';
 import Nutrition from './screens/Nutrition.jsx';
 import Shopping from './screens/Shopping.jsx';
-// Recharts is heavy: load the progress screen only when opened (still precached for offline).
-const Progress = lazy(() => import('./screens/Progress.jsx'));
-import { useAppData } from './db/index.js';
+import Settings from './screens/Settings.jsx';
+import { useAppData, ensurePersistentStorage } from './db/index.js';
 import { getToday } from './logic/dates.js';
 
+// Recharts is heavy: load the progress screen only when opened (still precached for offline).
+const Progress = lazy(() => import('./screens/Progress.jsx'));
+
 const NAV_SCREENS = ['today', 'nutrition', 'shopping', 'progress'];
+const BROWSE_KEY = '5k-browse-anyway';
 
 export default function App() {
   const route = useRoute();
   const data = useAppData();
   const today = getToday();
+  const standalone = isStandalone();
+  const [browse, setBrowse] = useState(() => sessionStorage.getItem(BROWSE_KEY) === '1');
+  const [storage, setStorage] = useState(null);
+
+  // Every launch: check persistent storage, ask for it if needed.
+  useEffect(() => {
+    ensurePersistentStorage().then(setStorage).catch(() => setStorage({ supported: false, persisted: false }));
+  }, []);
+
   const history = useMemo(() => ({
     strengthSessions: data.strengthSessions,
     runSessions: data.runSessions,
     runWeekShift: data.meta.runWeekShift || 0,
   }), [data]);
+
+  if (!standalone && !browse) {
+    return <InstallGate onContinue={() => { sessionStorage.setItem(BROWSE_KEY, '1'); setBrowse(true); }} />;
+  }
 
   let screen;
   switch (route.name) {
@@ -31,14 +48,17 @@ export default function App() {
     case 'run':
       screen = <Run today={today} data={data} history={history} />;
       break;
-    case 'progress':
-      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><Progress data={data} /></Suspense>;
-      break;
     case 'nutrition':
       screen = <Nutrition today={today} data={data} />;
       break;
     case 'shopping':
       screen = <Shopping today={today} data={data} />;
+      break;
+    case 'progress':
+      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><Progress data={data} /></Suspense>;
+      break;
+    case 'settings':
+      screen = <Settings today={today} data={data} storage={storage} onStorage={setStorage} />;
       break;
     default:
       screen = <Today today={today} history={history} data={data} />;
@@ -46,6 +66,7 @@ export default function App() {
 
   return (
     <div className="app">
+      {!standalone && <div className="browser-banner">מצב דפדפן: הנתונים כאן נפרדים מהאפליקציה המותקנת</div>}
       {screen}
       {NAV_SCREENS.includes(route.name) && <BottomNav current={route.name} />}
     </div>
