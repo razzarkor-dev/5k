@@ -1,5 +1,5 @@
 import TopBar from '../components/TopBar.jsx';
-import Card from '../components/Card.jsx';
+import Card from '../components/ui/Card.jsx';
 import { plan, getMenu, menuIdForDay } from '../plan/index.js';
 import { todayPlan } from '../logic/schedule.js';
 import { describeRun } from '../logic/runPlan.js';

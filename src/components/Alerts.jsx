@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import Card from './Card.jsx';
+import Card from './ui/Card.jsx';
 import { setMeta } from '../db/index.js';
 import { shareBackup } from '../db/backup.js';
 

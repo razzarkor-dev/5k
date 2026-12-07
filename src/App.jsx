@@ -1,6 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react';
 import { useRoute } from './components/router.js';
-import BottomNav from './components/BottomNav.jsx';
+import TabBar from './components/ui/TabBar.jsx';
 import InstallGate, { isStandalone } from './components/InstallGate.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
@@ -68,7 +68,7 @@ export default function App() {
     <div className="app">
       {!standalone && <div className="browser-banner">מצב דפדפן: הנתונים כאן נפרדים מהאפליקציה המותקנת</div>}
       {screen}
-      {NAV_SCREENS.includes(route.name) && <BottomNav current={route.name} />}
+      {NAV_SCREENS.includes(route.name) && <TabBar current={route.name} />}
     </div>
   );
 }

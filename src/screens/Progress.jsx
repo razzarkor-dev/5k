@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, Legend } from 'recharts';
 import TopBar from '../components/TopBar.jsx';
-import Card from '../components/Card.jsx';
+import Card from '../components/ui/Card.jsx';
 import { exerciseIndex } from '../plan/index.js';
 import { weeklyAvgWeight } from '../logic/body.js';
 import { exerciseHistory } from '../logic/progression.js';

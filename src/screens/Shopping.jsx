@@ -1,5 +1,5 @@
 import TopBar from '../components/TopBar.jsx';
-import Card from '../components/Card.jsx';
+import Card from '../components/ui/Card.jsx';
 import { getShoppingCheck, setShoppingCheck, setMeta, useLive } from '../db/index.js';
 import { groupBySection, shoppingWeekStart } from '../logic/nutrition.js';
 import { formatHe } from '../logic/dates.js';

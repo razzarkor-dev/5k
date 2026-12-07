@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import Card from './Card.jsx';
+import Card from './ui/Card.jsx';
 import PainPicker from './ui/PainPicker.jsx';
 import { plan } from '../plan/index.js';
 import { upsertBodyEntry, setMeta } from '../db/index.js';

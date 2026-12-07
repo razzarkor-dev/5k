@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import TopBar from '../components/TopBar.jsx';
-import Card from '../components/Card.jsx';
+import Card from '../components/ui/Card.jsx';
 import PainPicker from '../components/ui/PainPicker.jsx';
 import { cue, fmtClock, keepAwake, unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';

@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import TopBar from '../components/TopBar.jsx';
-import Card from '../components/Card.jsx';
+import Card from '../components/ui/Card.jsx';
 import PainPicker from '../components/ui/PainPicker.jsx';
 import StepperSheet from '../components/StepperSheet.jsx';
+import SetRow from '../components/ui/SetRow.jsx';
 import RestTimer from '../components/RestTimer.jsx';
 import { unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';
@@ -236,27 +237,8 @@ function ExerciseCard({ item, sets, onToggle, onEdit, onAddSet, onApplyPlateau }
 
       <div>
         {sets.map((s) => (
-          <div key={s.setIndex} className={`set-row ${s.done ? 'is-done' : ''}`}>
-            <span className="idx">{s.setIndex + 1}</span>
-            {bodyweight ? (
-              <span className="muted small" style={{ textAlign: 'center' }}>משקל גוף</span>
-            ) : (
-              <button className="num-btn" onClick={() => onEdit(s, 'weight')} aria-label="עריכת משקל">
-                <span className="ltr">{s.weight ?? '—'}</span><small>ק"ג</small>
-              </button>
-            )}
-            {ex.kind === 'time' ? (
-              <button className="num-btn" onClick={() => onEdit(s, 'seconds')} aria-label="עריכת זמן">
-                <span className="ltr">{s.seconds}</span><small>שנ'</small>
-              </button>
-            ) : (
-              <button className="num-btn" onClick={() => onEdit(s, 'reps')} aria-label="עריכת חזרות">
-                <span className="ltr">{s.reps}</span><small>{ex.id === 'farmer_walk' ? 'מ\'' : 'חזרות'}</small>
-              </button>
-            )}
-            <button className={`done-btn ${s.done ? 'on' : ''}`} onClick={() => onToggle(s)}
-              aria-label={s.done ? 'בטל סימון' : 'בוצע כמתוכנן'} aria-pressed={s.done}>✓</button>
-          </div>
+          <SetRow key={s.setIndex} set={s} ex={ex} active={s === sets.find((x) => !x.done)}
+            onEdit={(field) => onEdit(s, field)} onToggle={() => onToggle(s)} />
         ))}
       </div>
       {sets.length < ex.setsMax && (
