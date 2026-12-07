@@ -1,10 +1,24 @@
+import { useRoute } from './components/router.js';
+import BottomNav from './components/BottomNav.jsx';
+import Today from './screens/Today.jsx';
+import { getToday } from './logic/dates.js';
+
+const NAV_SCREENS = ['today', 'nutrition', 'shopping', 'progress'];
+
 export default function App() {
+  const route = useRoute();
+  const today = getToday();
+
+  let screen;
+  switch (route.name) {
+    default:
+      screen = <Today today={today} />;
+  }
+
   return (
     <div className="app">
-      <div className="screen no-nav">
-        <h1>5k</h1>
-        <p className="muted">בבנייה…</p>
-      </div>
+      {screen}
+      {NAV_SCREENS.includes(route.name) && <BottomNav current={route.name} />}
     </div>
   );
 }
