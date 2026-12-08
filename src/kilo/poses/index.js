@@ -1,8 +1,13 @@
 // Registry: exercise id / state name → pose source.
 import { STATES } from './states.js';
 import goblet from './goblet_box_squat.js';
+import wallsit from './wallsit.js';
+import plank from './plank.js';
+import bench from './bench.js';
+import rdl from './rdl.js';
+import dbOhp from './db_ohp.js';
 
-const DEFS = [goblet];
+const DEFS = [goblet, wallsit, plank, bench, rdl, dbOhp];
 
 export const EXERCISES = {};
 for (const d of DEFS) {

@@ -56,7 +56,14 @@ export class KiloEngine {
   sample(dt) {
     const { def, kind } = this.source;
     if (kind === 'state') return def.sample(this.srcT, { dt, opts: this.opts });
-    return sampleExercise(def, this.srcT, { tempo: this.opts.tempo, timed: this.opts.timed ?? def.timed, progress: this.opts.progress });
+    const timed = this.opts.timed ?? def.timed;
+    // A timed exercise outside the hold timer (demo): effort builds over the exercise's duration, then repeats.
+    let progress = this.opts.progress;
+    if (timed && progress == null) {
+      const dur = this.opts.durationSec ?? def.durationSec ?? 30;
+      progress = (this.srcT % dur) / dur;
+    }
+    return sampleExercise(def, this.srcT, { tempo: this.opts.tempo, timed, progress });
   }
 
   /** Advance by dt seconds and draw. */
@@ -64,7 +71,8 @@ export class KiloEngine {
     const t0 = performance.now();
     const dt = Math.min(MAX_DT, dtRaw) * (this.opts.slow ? SLOW_FACTOR : 1);
     this.t += dt;
-    if (this.opts.playing !== false || this.source.kind === 'state') this.srcT += dt;
+    if (this.opts.at != null) this.srcT = this.opts.at; // frozen moment (lab screenshots)
+    else if (this.opts.playing !== false || this.source.kind === 'state') this.srcT += dt;
 
     const b = this.breath();
     this.breathPhase += (dt * 2 * Math.PI) / b.p;

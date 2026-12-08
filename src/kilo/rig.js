@@ -141,7 +141,8 @@ export class KiloRig {
     if (!fade) for (const p of this.props) p.wrap.remove();
     this.props = list.map(parseProp).filter((p) => PROPS[p.name]).map((p) => {
       const def = PROPS[p.name];
-      const layer = def.layer === 'back' ? this.gBack : def.layer === 'front' ? this.gFront : this.gHeld;
+      const which = def.layerFor ? def.layerFor(p.variant) : def.layer;
+      const layer = which === 'back' ? this.gBack : which === 'front' ? this.gFront : this.gHeld;
       const wrap = el('g', { opacity: fade ? 0 : 1 }, layer);
       const g = el('g', {}, wrap);
       return { ...p, def, wrap, h: { ...def.build(g, p.variant), g } };

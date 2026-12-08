@@ -59,7 +59,7 @@ export default function App() {
       screen = <Preview key={route.params[0]} workoutId={route.params[0]} today={today} data={data} history={history} />;
       break;
     case 'kilo-lab':
-      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><KiloLab /></Suspense>;
+      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><KiloLab key={route.params.join('/')} params={route.params} /></Suspense>;
       break;
     case 'knee':
       screen = <Knee today={today} data={data} />;

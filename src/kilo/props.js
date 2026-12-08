@@ -85,23 +85,73 @@ export const PROPS = {
     },
   },
 
+  // Barbell. Variants: 'side' (seen end-on, in the hands) · 'bench' (same, drawn over Kilo) ·
+  // 'front' (long bar, front view) · 'back' (front view, behind the neck).
   barbell: {
     layer: 'held',
+    layerFor: (v) => (v === 'bench' ? 'front' : v === 'back' ? 'back' : 'held'),
     build(g, variant) {
-      return { g, bar: variant === 'front' ? barbellFront(svgEl('g', {}, g)) : barbellSide(svgEl('g', {}, g)) };
+      const front = variant === 'front' || variant === 'back';
+      return { g, bar: front ? barbellFront(svgEl('g', {}, g)) : barbellSide(svgEl('g', {}, g)) };
     },
     place(h, { r, sk, variant }) {
       if (variant === 'back') {
-        // Back squat: on the upper back, behind the neck.
         const p = sk.W([0, -150]);
-        setAttrs(h.bar, { transform: tr(p[0], p[1], 0, 0.9) });
+        setAttrs(h.bar, { transform: tr(p[0], p[1], r.rot, 0.9) });
         return;
       }
       const m = mid(sk.arms[0].end, sk.arms[1].end);
-      setAttrs(h.bar, { transform: tr(m[0], m[1]) });
+      setAttrs(h.bar, { transform: tr(m[0], m[1], 0, variant === 'front' ? 1 : 0.85) });
+    },
+  },
+
+  // Wall behind Kilo (side view). r.props.wallX = the wall's surface.
+  wall: {
+    layer: 'back',
+    build(g) {
+      const w = svgEl('g', {}, g);
+      svgEl('rect', { x: -40, y: -420, width: 40, height: 426, fill: '#E3E5DA', stroke: C.ink, 'stroke-width': 5 }, w);
+      for (let y = -380; y < 0; y += 60) svgEl('path', { d: `M-40 ${y} L0 ${y}`, stroke: '#C9CCBE', 'stroke-width': 3 }, w);
+      return { w };
+    },
+    place(h, { r }) { setAttrs(h.w, { transform: tr(r.props.wallX ?? -140, 0) }); },
+  },
+
+  // Flat or incline bench (side view). props: benchX (seat end), benchTop, benchLen, benchAng (deg, back rest up).
+  bench: {
+    layer: 'back',
+    build(g) {
+      const legs = svgEl('g', {}, g);
+      const legA = svgEl('rect', { width: 14, rx: 4, fill: C.gray, stroke: C.ink, 'stroke-width': 4 }, legs);
+      const legB = svgEl('rect', { width: 14, rx: 4, fill: C.gray, stroke: C.ink, 'stroke-width': 4 }, legs);
+      const foot = svgEl('rect', { height: 10, rx: 4, fill: C.gray, stroke: C.ink, 'stroke-width': 4 }, legs);
+      const seat = svgEl('rect', { height: 22, rx: 10, fill: C.box, stroke: C.ink, 'stroke-width': 5 }, g);
+      const back = svgEl('rect', { height: 22, rx: 10, fill: C.box, stroke: C.ink, 'stroke-width': 5 }, g);
+      return { legA, legB, foot, seat, back };
+    },
+    // Seat from benchX to benchX + seatLen (benchDir −1: to the left). An incline back rest starts at the
+    // seat's other end and rises at benchAng over (benchLen − seatLen).
+    place(h, { r }) {
+      const x = r.props.benchX ?? -120, top = r.props.benchTop ?? -64, len = r.props.benchLen ?? 300;
+      const ang = r.props.benchAng ?? 0, seatLen = ang ? (r.props.seatLen ?? 110) : len;
+      const dir = r.props.benchDir ?? 1;
+      const x0 = dir > 0 ? x : x - seatLen;
+      setAttrs(h.seat, { x: f(x0), y: f(top), width: f(seatLen) });
+      setAttrs(h.legA, { x: f(x0 + 18), y: f(top + 18), height: f(-top - 18) });
+      setAttrs(h.legB, { x: f(x0 + seatLen - 32), y: f(top + 18), height: f(-top - 18) });
+      setAttrs(h.foot, { x: f(x0), y: -8, width: f(seatLen) });
+      if (ang) {
+        const L = len - seatLen;
+        const px = dir > 0 ? x0 : x0 + seatLen; // pivot: the seat end the back rest starts from
+        setAttrs(h.back, {
+          x: f(dir > 0 ? px - L : px), y: f(top), width: f(L), display: 'inline',
+          transform: `rotate(${f(dir > 0 ? ang : -ang)} ${f(px)} ${f(top + 11)})`,
+        });
+      } else setAttrs(h.back, { display: 'none' });
     },
   },
 };
+const f = (v) => (Math.round(v * 10) / 10).toString();
 
 /** Parse "dumbbell:goblet" → { id, name, variant }. */
 export function parseProp(spec) {

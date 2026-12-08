@@ -10,7 +10,7 @@ import { KiloEngine, startEngine, stopEngine } from './engine.js';
  */
 export default function KiloView({
   pose = 'idle', tempo, playing = true, timed, progress, size = 160, slow = false, skeleton = false,
-  alt = '', className = '', engineRef,
+  at = null, durationSec, alt = '', className = '', engineRef,
 }) {
   const svgRef = useRef(null);
   const eng = useRef(null);
@@ -21,7 +21,7 @@ export default function KiloView({
     const e = new KiloEngine(svgRef.current);
     eng.current = e;
     if (engineRef) engineRef.current = e;
-    e.set({ pose, tempo, playing, timed, progress, slow, skeleton });
+    e.set({ pose, tempo, playing, timed, progress, slow, skeleton, at, durationSec });
     e.tick(0);
     let onScreen = false;
     const update = () => {
@@ -39,10 +39,10 @@ export default function KiloView({
   useEffect(() => {
     const e = eng.current;
     if (!e) return;
-    e.set({ pose, tempo, playing, timed, progress, slow, skeleton });
+    e.set({ pose, tempo, playing, timed, progress, slow, skeleton, at, durationSec });
     e.reduced = reduced;
     if (reduced) { stopEngine(e); e.still(); } else e.updateRun?.();
-  }, [pose, tempo, playing, timed, progress, slow, skeleton, reduced]);
+  }, [pose, tempo, playing, timed, progress, slow, skeleton, at, durationSec, reduced]);
 
   return (
     <svg ref={svgRef} className={`kilo-svg ${className}`} width={size} height={size}

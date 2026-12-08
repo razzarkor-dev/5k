@@ -11,11 +11,25 @@ const STATE_LABEL = {
 };
 const EXTRA_IDS = ['box_squat', 'wallsit_c', 'leg_ext_slow'];
 
-/** Internal test page (#/kilo-lab): every exercise and state, slow motion, tempo, skeleton. */
-export default function KiloLab() {
+/**
+ * Internal test page (#/kilo-lab): every exercise and state, slow motion, tempo, skeleton.
+ * #/kilo-lab/<pose>/<seconds>[/<progress>] shows one frozen moment only (for screenshots).
+ */
+export default function KiloLab({ params = [] }) {
   const names = exerciseIndex();
   const exIds = [...new Set([...Object.keys(names), ...EXTRA_IDS])];
-  const [pose, setPose] = useState('goblet_box_squat');
+  const [pose, setPose] = useState(params[0] || 'goblet_box_squat');
+  const at = params[1] != null ? Number(params[1]) : null;
+  if (at != null) {
+    const e = names[params[0]] || names[EXERCISES[params[0]]?.aliasOf];
+    const tp = e ? parseTempo(e.note, e.name) : null;
+    return (
+      <div className="lab-shot">
+        <KiloView pose={params[0]} at={at} tempo={tp?.label ? tp : null} progress={params[2] != null ? Number(params[2]) : undefined}
+          size={Math.min(window.innerWidth, window.innerHeight, 480)} alt={params[0]} />
+      </div>
+    );
+  }
   const [slow, setSlow] = useState(false);
   const [useTempo, setUseTempo] = useState(true);
   const [skeleton, setSkeleton] = useState(false);

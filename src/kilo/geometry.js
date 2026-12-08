@@ -21,6 +21,8 @@ export const STAND_HIP_Y = -124; // hip height standing straight
 export const FACE_SHIFT = 18;    // side view: eyes/mouth move this far towards where Kilo looks
 export const FAR_EYE = 0.85;     // side view: the far eye's size
 export const CAMERA = { x: -235, y: -455, s: 470 }; // default square view box
+export const SIDE_SHOULDER_X = 24;  // side view: the near shoulder sits this far towards the front of the body
+export const SIDE_SHOULDER_Y = -86; // side view: shoulder height (below the mouth, so arms never cross the face)
 
 const lerp = (a, b, k) => a + (b - a) * k;
 
@@ -32,7 +34,7 @@ export function attachments(turn = 0) {
   const sh = [[-70, -112], [70, -112]];
   const hp = [[-40, -6], [40, -6]];
   const sideSh = [], sideHp = [];
-  sideSh[near] = [f * 10, -112]; sideSh[1 - near] = [-f * 2, -117];
+  sideSh[near] = [f * SIDE_SHOULDER_X, SIDE_SHOULDER_Y]; sideSh[1 - near] = [f * (SIDE_SHOULDER_X - 14), SIDE_SHOULDER_Y - 5];
   sideHp[near] = [f * 8, -6]; sideHp[1 - near] = [-f * 4, -9];
   return {
     shoulders: sh.map((p, i) => [lerp(p[0], sideSh[i][0], a), lerp(p[1], sideSh[i][1], a)]),
