@@ -31,13 +31,16 @@ function tone(freq, start, dur, { type = 'sine', peak = 0.35 } = {}) {
 const DING = { freq: 1318.5, dur: 0.9 };              // end of rest: one bell-like "ding" (E6 + overtone)
 const RUN_CUE = [{ f: 784, at: 0 }, { f: 1175, at: 0.16 }]; // to running: two rising notes (G5 → D6)
 const WALK_CUE = [{ f: 659, at: 0, dur: 0.45 }, { f: 494, at: 0.3, dur: 0.6 }]; // to walking: two falling, softer
-const END_CUE = [0, 0.18, 0.36];                       // end of run: three dings
+const END_CUE = [0, 0.18, 0.36];                       // end of run / hold: three dings
+const TICK = { freq: 880, dur: 0.12 };                 // hold timer: 3-2-1 and the last 3 seconds
 
 export function cue(kind = 'end') {
   if (!ctx) return;
   try {
     const t = ctx.currentTime + 0.02;
-    if (kind === 'rest' || kind === 'ding') {
+    if (kind === 'tick') {
+      tone(TICK.freq, t, TICK.dur, { type: 'triangle', peak: 0.35 });
+    } else if (kind === 'rest' || kind === 'ding') {
       tone(DING.freq, t, DING.dur);
       tone(DING.freq * 2.01, t, DING.dur * 0.5, { peak: 0.08 });
     } else if (kind === 'run') {

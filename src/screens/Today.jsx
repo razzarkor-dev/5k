@@ -1,4 +1,6 @@
+import { useState } from 'react';
 import Card from '../components/ui/Card.jsx';
+import WorkoutPicker from '../components/WorkoutPicker.jsx';
 import Button from '../components/ui/Button.jsx';
 import Stage from '../components/ui/Stage.jsx';
 import Ring from '../components/ui/Ring.jsx';
@@ -20,6 +22,7 @@ import { maybeAskOnFirstStart } from '../notify/index.js';
 const HIGH_MORNING_PAIN = 7; // from this morning-pain level, Kilo drinks and suggests an easy day
 
 export default function Today({ today, history = {}, data }) {
+  const [picker, setPicker] = useState(false);
   const tp = todayPlan(today, history);
   const body = data.bodyEntries.find((b) => b.date === today);
   const active = tp.status === 'active';
@@ -41,7 +44,12 @@ export default function Today({ today, history = {}, data }) {
       </header>
 
       {active && <WeekCard tp={tp} />}
-      <HeroCard tp={tp} meta={data.meta} highPain={morningPain != null && morningPain >= HIGH_MORNING_PAIN} />
+      <HeroCard tp={tp} meta={data.meta} highPain={morningPain != null && morningPain >= HIGH_MORNING_PAIN}
+        onOther={active ? () => setPicker(true) : null} />
+      {active && heroContent(tp).href && (
+        <Button variant="secondary" block onClick={() => setPicker(true)}>אימון אחר</Button>
+      )}
+      {picker && <WorkoutPicker today={today} data={data} history={history} onClose={() => setPicker(false)} />}
       {active && <MorningKnee today={today} entry={body} />}
       {active && tp.weighDay && <WeighIn today={today} entry={body} />}
       <MenuChip dayKey={tp.dayKey} />
@@ -77,7 +85,8 @@ function heroContent(tp) {
     return {
       pose: 'flex', time,
       title: `אימון כוח · ${w.title}`,
-      desc: `${w.exercises.length} תרגילים${m.moved ? ` · הועבר מיום ${DAY_NAMES_HE[m.scheduledDay] || ''} כדי לשמור על A→B→C` : ''}`,
+      desc: `${w.exercises.length} תרגילים${m.session?.offSchedule ? ' · בחירה חופשית'
+        : m.moved && m.scheduledDay ? ` · הועבר מיום ${DAY_NAMES_HE[m.scheduledDay]} כדי לשמור על A→B→C` : ''}`,
       href: `#/strength/${m.workoutId}`, done: m.done,
       cta: m.done ? 'צפייה באימון' : m.inProgress ? 'להמשיך את האימון' : 'יאללה, מתחילים',
     };
@@ -94,6 +103,9 @@ function heroContent(tp) {
       cta: m.done ? 'צפייה בריצה' : 'יאללה, מתחילים',
     };
   }
+  if (m.type === 'weekDone') {
+    return { pose: 'celebrate', title: 'השבוע הושלם 🎉', desc: 'A, B ו-C בוצעו השבוע. אפשר לנוח, או לבחור אימון אחר.' };
+  }
   if (m.type === 'rest') {
     return {
       pose: 'sleep',
@@ -105,7 +117,7 @@ function heroContent(tp) {
   return { pose: 'celebrate', title: 'התוכנית הסתיימה. כל הכבוד!', desc: '13 שבועות, 5 ק"מ.' };
 }
 
-function HeroCard({ tp, highPain, meta }) {
+function HeroCard({ tp, highPain, meta, onOther }) {
   const h = heroContent(tp);
   const pose = highPain && tp.status === 'active' ? 'drink' : h.pose;
   const start = () => {
@@ -130,6 +142,8 @@ function HeroCard({ tp, highPain, meta }) {
       {h.href && (
         <Button variant={h.done ? 'secondary' : 'primary'} block onClick={start}>{h.cta}</Button>
       )}
+      {/* No workout planned today (rest / week done): "אימון אחר" is the main button of the card */}
+      {!h.href && onOther && <Button variant="primary" block onClick={onOther}>אימון אחר</Button>}
     </Card>
   );
 }

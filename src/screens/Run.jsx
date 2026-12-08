@@ -12,6 +12,7 @@ import { go } from '../components/router.js';
 import { plan } from '../plan/index.js';
 import { saveRunSession, setMeta } from '../db/index.js';
 import { todayPlan, planWeek, runWeekFor } from '../logic/schedule.js';
+import { weekForScreen } from '../logic/workoutPlan.js';
 import { addDays, dayKey } from '../logic/dates.js';
 import { buildSegments, continuousRunMin, describeRun, timerPosition, totalRunMin } from '../logic/runPlan.js';
 import { nextSession } from '../logic/summary.js';
@@ -20,34 +21,48 @@ import useNotificationsEnabled from '../notify/useNotify.js';
 
 const OPEN_SEGMENT_WEIGHT_SEC = 1800; // bar width for an open-ended segment (race / 5 km trial)
 
-/** Today's run, or (on a non-run day) the next run slot of this week to do today instead. */
-function useRunForToday(today, history) {
+/**
+ * Today's run, or (on a non-run day) the next run slot of this week to do today instead.
+ * `slot` ('tuesday' | 'saturday'): free choice of one of this week's runs, on any day.
+ */
+function useRunForToday(today, history, slot) {
   return useMemo(() => {
     const tp = todayPlan(today, history);
-    if (tp.main.type === 'race') {
+    if (tp.main.type === 'race' && (!slot || slot === 'saturday')) {
       const rw = plan.runWeeks[plan.runWeeks.length - 1];
       return { slot: 'saturday', runWeek: rw.week, run: rw.saturday, warm: rw.warmupWalkMin, cool: rw.cooldownWalkMin, race: true, session: tp.main.session };
     }
-    if (tp.main.type === 'run') {
+    if (tp.main.type === 'run' && (!slot || slot === tp.main.slot)) {
       return { slot: tp.main.slot, runWeek: tp.main.runWeek, run: tp.main.run, warm: tp.main.warmupWalkMin, cool: tp.main.cooldownWalkMin, session: tp.main.session };
     }
-    const week = planWeek(today);
-    if (typeof week !== 'number' || week < 1) return null;
+    const week = weekForScreen(today);
+    if (slot) {
+      const rw = plan.runWeeks.find((w) => w.week === runWeekFor(week, history.runWeekShift));
+      if (!rw?.[slot]) return null;
+      const session = (history.runSessions || []).find((r) => r.date === today && r.slot === slot);
+      return { slot, runWeek: rw.week, run: rw[slot], warm: rw.warmupWalkMin, cool: rw.cooldownWalkMin, session, offSchedule: true, chosen: true };
+    }
+    const pw = planWeek(today);
+    if (typeof pw !== 'number' || pw < 1) return null;
     for (let i = 1; i < 7; i++) {
       const s = plan.schedule[dayKey(addDays(today, i))];
       if (s.type === 'run') {
         const rw = plan.runWeeks.find((w) => w.week === runWeekFor(week, history.runWeekShift));
-        return { slot: s.slot, runWeek: rw.week, run: rw[s.slot], warm: rw.warmupWalkMin, cool: rw.cooldownWalkMin, offDay: true };
+        return { slot: s.slot, runWeek: rw.week, run: rw[s.slot], warm: rw.warmupWalkMin, cool: rw.cooldownWalkMin, offDay: true, offSchedule: true };
       }
     }
     return null;
-  }, [today, history]);
+  }, [today, history, slot]);
 }
 
-export default function Run({ today, data, history }) {
-  const info = useRunForToday(today, history);
-  const segs = useMemo(() => (info ? buildSegments(info.run, info.warm, info.cool) : []), [info]);
+const SLOT_HE = { tuesday: 'של שלישי', saturday: 'של שבת' };
+
+export default function Run({ today, data, history, slot: routeSlot }) {
   const saved = data.meta.activeRun;
+  // No slot in the URL (e.g. from a notification) → resume the active run's slot.
+  const slot = routeSlot || (saved?.date === today ? saved.slot : null) || null;
+  const info = useRunForToday(today, history, slot);
+  const segs = useMemo(() => (info ? buildSegments(info.run, info.warm, info.cool) : []), [info]);
   const [timer, setTimer] = useState(null); // { date, startedAt, pausedAt, pausedTotal, openRunSec, notifyIds }
   const [now, setNow] = useState(Date.now());
   const [form, setForm] = useState(null);
@@ -55,8 +70,10 @@ export default function Run({ today, data, history }) {
 
   // Resume an active run after the app was closed.
   useEffect(() => {
-    if (data.ready && !timer && saved && saved.date === today) { timerRef.current = saved; setTimer(saved); }
-  }, [data.ready, saved, today, timer]);
+    if (data.ready && !timer && saved && saved.date === today && (!saved.slot || saved.slot === info?.slot)) {
+      timerRef.current = saved; setTimer(saved);
+    }
+  }, [data.ready, saved, today, timer, info?.slot]);
 
   const timerRef = useRef(null);
   const persist = (t) => { timerRef.current = t; setTimer(t); setMeta('activeRun', t); };
@@ -136,7 +153,7 @@ export default function Run({ today, data, history }) {
     notify.maybeAskOnFirstStart(data.meta)?.then((r) => {
       if (r === 'granted' && timerRef.current && !timerRef.current.pausedAt) withNotifications(timerRef.current);
     });
-    withNotifications({ date: today, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, openRunSec: null });
+    withNotifications({ date: today, slot: info.slot, startedAt: Date.now(), pausedAt: null, pausedTotal: 0, openRunSec: null });
   };
   const pause = () => withNotifications({ ...timer, pausedAt: Date.now() });
   const resume = () => {
@@ -169,6 +186,7 @@ export default function Run({ today, data, history }) {
       totalRunMinutes: form.completedAsPlanned ? totalRunMin(info.run) ?? Number(form.runMinutes) : null,
       kneePainDuring: form.kneePainDuring,
       note: form.note,
+      ...(info.offSchedule ? { offSchedule: true } : {}),
     });
     await setMeta('activeRun', null);
     go('today');
@@ -204,6 +222,7 @@ export default function Run({ today, data, history }) {
                 <p className="small muted">
                   שבוע ריצה <bdi>{info.runWeek}</bdi> · חימום <bdi>{info.warm} דק'</bdi> וקירור <bdi>{info.cool} דק'</bdi> בהליכה
                   {info.offDay && ' · הריצה הבאה של השבוע, לביצוע היום'}
+                  {info.chosen && ` · הריצה ${SLOT_HE[info.slot]}, לביצוע היום`}
                 </p>
                 {info.session && <p className="small">✓ ריצה נרשמה היום (<bdi>{info.session.runMinutes} דק'</bdi>)</p>}
               </Card>

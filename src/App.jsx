@@ -7,6 +7,8 @@ import InstallGate, { isStandalone } from './components/InstallGate.jsx';
 import Today from './screens/Today.jsx';
 import Strength from './screens/Strength.jsx';
 import Run from './screens/Run.jsx';
+import Preview from './screens/Preview.jsx';
+import Knee from './screens/Knee.jsx';
 import Nutrition from './screens/Nutrition.jsx';
 import Shopping from './screens/Shopping.jsx';
 import Settings from './screens/Settings.jsx';
@@ -52,8 +54,14 @@ export default function App() {
     case 'strength':
       screen = <Strength key={route.params[0]} workoutId={route.params[0]} today={today} data={data} history={history} />;
       break;
+    case 'preview':
+      screen = <Preview key={route.params[0]} workoutId={route.params[0]} today={today} data={data} history={history} />;
+      break;
+    case 'knee':
+      screen = <Knee today={today} data={data} />;
+      break;
     case 'run':
-      screen = <Run today={today} data={data} history={history} />;
+      screen = <Run key={route.params[0] || ''} slot={route.params[0] || null} today={today} data={data} history={history} />;
       break;
     case 'nutrition':
       screen = <Nutrition today={today} data={data} />;

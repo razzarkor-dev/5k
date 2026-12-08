@@ -14,12 +14,14 @@ import RestSheet, { REST_EXTEND_SEC, useRestEnd, useRestRemaining } from '../com
 import useWakeLock from '../components/useWakeLock.js';
 import { fmtClock, unlockAudio } from '../components/feedback.js';
 import { go } from '../components/router.js';
+import BottomSheet from '../components/ui/BottomSheet.jsx';
+import HoldTimer from '../components/HoldTimer.jsx';
 import { plan, UNIT_LABEL, exerciseIndex } from '../plan/index.js';
-import { saveStrengthSession } from '../db/index.js';
-import { planWeek, phaseFor } from '../logic/schedule.js';
-import { resolveWorkout, kneeCalmForTwoWeeks, painEventsFrom } from '../logic/workout.js';
-import { exerciseHistory, nextTarget, kneeAdjust, plateau } from '../logic/progression.js';
-import { parseTempo } from '../logic/tempo.js';
+import { saveStrengthSession, setMeta } from '../db/index.js';
+import {
+  buildExercisePlans, isOffSchedule, exerciseStatus, exercisesLeft, nextOpenIndex,
+} from '../logic/workoutPlan.js';
+import { clampHold, holdEndAt, HOLD_PAIN_CUT_SEC } from '../logic/hold.js';
 import { workoutSummary, nextSession } from '../logic/summary.js';
 import * as notify from '../notify/index.js';
 import useNotificationsEnabled from '../notify/useNotify.js';
@@ -27,36 +29,9 @@ import useNotificationsEnabled from '../notify/useNotify.js';
 const WARMUP = -1;
 const FINISH = 'finish';
 
-function weekForScreen(today) {
-  const w = planWeek(today);
-  if (w === 0) return 1;
-  if (typeof w !== 'number') return plan.weeks;
-  return w;
-}
-
-/** Plan for every exercise: resolved exercise + target + plateau suggestion. */
-function useExercisePlans(workoutId, today, data, existingId) {
-  return useMemo(() => {
-    const week = weekForScreen(today);
-    const sessions = data.strengthSessions;
-    const usedIds = new Set(sessions.flatMap((s) => (s.sets || []).map((x) => x.exerciseId)));
-    const conditionalSwapOk = kneeCalmForTwoWeeks(painEventsFrom(data), today);
-    const phase = phaseFor(week);
-    const exercises = resolveWorkout(workoutId, week, { conditionalSwapOk, usedExerciseIds: usedIds }) || [];
-    const prev = sessions.filter((s) => s.id !== existingId && s.date < today && s.kneePainDuring != null);
-    const lastKneePain = prev.length ? prev[prev.length - 1].kneePainDuring : null;
-    const isDeloadWeek = (w) => !!phaseFor(w)?.isDeload;
-
-    return {
-      week, phase,
-      items: exercises.map((ex) => {
-        const hist = exerciseHistory(ex.id, sessions, { excludeSessionId: existingId }).filter((h) => h.date < today);
-        const base = nextTarget(ex, hist, { deload: phase?.isDeload, holdWeight: ex.holdWeight });
-        const target = kneeAdjust(ex, base, lastKneePain);
-        return { ex, target, plateau: plateau(ex, hist, { isDeloadWeek }), tempo: parseTempo(ex.note, ex.name) };
-      }),
-    };
-  }, [workoutId, today, data, existingId]);
+/** Plan for every exercise: resolved exercise + target + plateau suggestion (see logic/workoutPlan.js). */
+export function useExercisePlans(workoutId, today, data, existingId) {
+  return useMemo(() => buildExercisePlans(workoutId, today, data, existingId), [workoutId, today, data, existingId]);
 }
 
 function draftSetsFor({ ex, target }) {
@@ -84,6 +59,7 @@ export default function Strength({ workoutId, today, data, history }) {
   const [edit, setEdit] = useState(null); // { exerciseId, setIndex, field, markDone }
   const [restOpen, setRestOpen] = useState(false);
   const [demo, setDemo] = useState(false);
+  const [listOpen, setListOpen] = useState(false);
   const idRef = useRef(existing?.id);
   const queue = useRef(Promise.resolve());
   const workout = plan.workouts[workoutId];
@@ -101,16 +77,22 @@ export default function Strength({ workoutId, today, data, history }) {
         date: today, workoutId, planWeek: plans.week, sets: plans.items.flatMap(draftSetsFor),
         kneePainDuring: null, note: '', finished: false, restTimer: null, warmupDone: [],
       };
+      // Free choice: a workout other than today's planned one is marked (the plan still counts it).
+      if (isOffSchedule(workoutId, today, history || {})) s.offSchedule = true;
     }
     setSession(s);
     if (s.finished) setStep(0);
     else {
       const anyDone = s.sets.some((x) => x.done);
-      const firstOpen = plans.items.findIndex((i) => s.sets.some((x) => x.exerciseId === i.ex.id && !x.done));
-      setStep(!anyDone ? WARMUP : firstOpen === -1 ? FINISH : firstOpen);
+      const skipped = s.skipped || [];
+      const open = (i) => s.sets.some((x) => x.exerciseId === i.ex.id && !x.done);
+      let firstOpen = plans.items.findIndex((i) => open(i) && !skipped.includes(i.ex.id));
+      if (firstOpen === -1) firstOpen = plans.items.findIndex(open);
+      const holdIdx = s.holdTimer ? plans.items.findIndex((i) => i.ex.id === s.holdTimer.exerciseId) : -1;
+      setStep(holdIdx >= 0 ? holdIdx : !anyDone ? WARMUP : firstOpen === -1 ? FINISH : firstOpen);
       if (s.restTimer) setRestOpen(true);
     }
-  }, [data.ready, existing, session, today, workoutId, plans]);
+  }, [data.ready, existing, session, today, workoutId, plans, history]);
 
   // Autosave: every change is written immediately, in order.
   const update = useCallback((fn) => {
@@ -149,23 +131,88 @@ export default function Strength({ workoutId, today, data, history }) {
       }),
     }));
 
-  const startRest = (sec) => {
-    const endAt = Date.now() + sec * 1000;
+  const startRest = (sec, from = Date.now()) => {
+    const endAt = from + sec * 1000;
     notify.cancelRest();
-    notify.scheduleRest(endAt, `/#/strength/${workoutId}`);
-    setRestOpen(true);
-    return { endAt, total: sec };
+    if (endAt > Date.now()) {
+      notify.scheduleRest(endAt, `/#/strength/${workoutId}`);
+      setRestOpen(true);
+    }
+    return endAt > Date.now() ? { endAt, total: sec } : null;
   };
 
-  const markDone = (ex, s, done) => {
-    const rest = done ? startRest(ex.restSec) : null;
+  /** Tick / untick a set. `patch` adds fields (seconds held, painFlag); `restFrom` = when the set ended. */
+  const markDone = (ex, s, done, patch = {}, restFrom = Date.now()) => {
+    const rest = done ? startRest(ex.restSec, restFrom) : null;
     if (!done) notify.cancelRest();
+    update((prev) => {
+      let sets = prev.sets.map((x) => (x.exerciseId === ex.id && x.setIndex === s.setIndex ? { ...x, ...patch, done } : x));
+      // Knee pain flagged in the hold timer → the next open set of this exercise is 10 s shorter.
+      if (done && patch.painFlag) {
+        const next = sets.filter((x) => x.exerciseId === ex.id && !x.done && x.setIndex > s.setIndex)
+          .sort((a, b) => a.setIndex - b.setIndex)[0];
+        if (next) sets = sets.map((x) => (x === next ? { ...x, seconds: clampHold((x.seconds ?? s.seconds) - HOLD_PAIN_CUT_SEC) } : x));
+      }
+      return {
+        ...prev,
+        startedAt: prev.startedAt ?? (prev.holdTimer?.prepAt || Date.now()),
+        sets,
+        skipped: done ? (prev.skipped || []).filter((id) => id !== ex.id) : prev.skipped,
+        restTimer: done ? rest : prev.restTimer,
+        holdTimer: done ? null : prev.holdTimer,
+      };
+    });
+  };
+
+  // ---- Isometric hold timer (kind 'time'): state lives in the session, so it survives a reload ----
+  const holdUrl = `/#/strength/${workoutId}`;
+  const startHold = (item, s) => {
+    unlockAudio();
+    notify.cancelRest();
+    setRestOpen(false);
+    const h = { exerciseId: item.ex.id, setIndex: s.setIndex, seconds: clampHold(s.seconds ?? item.target.seconds), prepAt: Date.now(), pausedAt: null, pausedTotal: 0, painFlag: false };
+    notify.cancelHold();
+    notify.scheduleHold(holdEndAt(h), item.ex.name, holdUrl);
+    update((p) => ({ ...p, restTimer: null, holdTimer: h }));
+  };
+  const changeHold = (h) => {
+    notify.cancelHold();
+    const end = holdEndAt(h);
+    if (end) notify.scheduleHold(end, plans.items.find((i) => i.ex.id === h.exerciseId)?.ex.name || '', holdUrl);
+    update((p) => ({ ...p, holdTimer: { ...p.holdTimer, ...h } }));
+  };
+  const holdDone = (actualSeconds, { endedAt, painFlag }) => {
+    const h = session.holdTimer;
+    notify.cancelHold();
+    const it = h && plans.items.find((i) => i.ex.id === h.exerciseId);
+    const s = it && setsOf(it.ex.id).find((x) => x.setIndex === h.setIndex);
+    if (!s) { update((p) => ({ ...p, holdTimer: null })); return; }
+    markDone(it.ex, s, true, { seconds: actualSeconds, ...(painFlag ? { painFlag: true } : {}) }, endedAt);
+  };
+  const holdCancel = () => {
+    notify.cancelHold();
+    update((p) => ({ ...p, holdTimer: null }));
+  };
+  /** ±5 s before starting: this set and the later open ones; remembered as the exercise's default. */
+  const adjustSeconds = (ex, s, delta) => {
+    const v = clampHold((s.seconds ?? 0) + delta);
+    patchSeconds(ex, s, v);
+  };
+  const patchSeconds = (ex, s, v) => {
     update((prev) => ({
       ...prev,
-      startedAt: prev.startedAt ?? Date.now(),
-      sets: prev.sets.map((x) => (x.exerciseId === ex.id && x.setIndex === s.setIndex ? { ...x, done } : x)),
-      restTimer: done ? rest : prev.restTimer,
+      sets: prev.sets.map((x) => (x.exerciseId === ex.id && !x.done && x.setIndex >= s.setIndex ? { ...x, seconds: v } : x)),
     }));
+    setMeta('timeOverride', { ...(data.meta.timeOverride || {}), [ex.id]: v });
+  };
+
+  // ---- Skip / jump ----
+  const skipExercise = (idx) => {
+    const id = plans.items[idx].ex.id;
+    const skipped = [...new Set([...(session.skipped || []), id])];
+    update((p) => ({ ...p, skipped }));
+    const next = nextOpenIndex(plans.items, session.sets, idx, skipped);
+    goStep(next === -1 ? FINISH : next);
   };
 
   const toggleDone = (item, s) => {
@@ -200,8 +247,9 @@ export default function Strength({ workoutId, today, data, history }) {
 
   const finish = () => {
     notify.cancelRest();
+    notify.cancelHold();
     setRestOpen(false);
-    update((prev) => ({ ...prev, finished: true, finishedAt: prev.finished ? prev.finishedAt : Date.now(), restTimer: null }));
+    update((prev) => ({ ...prev, finished: true, finishedAt: prev.finished ? prev.finishedAt : Date.now(), restTimer: null, holdTimer: null }));
     queue.current.then(() => go('today'));
   };
 
@@ -231,8 +279,11 @@ export default function Strength({ workoutId, today, data, history }) {
             <bdi>{fmtClock(restRemaining)}</bdi>
           </button>
         ) : (
-          <span className="counter"><bdi>{counter}</bdi></span>
+          <button className="counter counter-btn" onClick={() => setListOpen(true)} aria-label={`התרגילים באימון (${counter})`}>
+            <bdi>{counter}</bdi>
+          </button>
         )}
+        <button className="icon-btn" aria-label="כל התרגילים באימון" onClick={() => setListOpen(true)}>☰</button>
       </header>
 
       <main className="screen no-nav workout">
@@ -247,7 +298,11 @@ export default function Strength({ workoutId, today, data, history }) {
 
         {item && (
           <ExerciseStep item={item} sets={setsOf(item.ex.id)} demo={demo} setDemo={setDemo}
+            skipped={(session.skipped || []).includes(item.ex.id)}
+            onSkip={() => skipExercise(exIdx)}
             onToggle={(s) => toggleDone(item, s)}
+            onPlay={(s) => startHold(item, s)}
+            onAdjust={(s, d) => adjustSeconds(item.ex, s, d)}
             onEdit={(s, field) => setEdit({ exerciseId: item.ex.id, setIndex: s.setIndex, field })}
             onAddSet={() => addSet(item)}
             onApplyPlateau={(w) => applyWeightToOpen(item.ex.id, w)} />
@@ -284,12 +339,67 @@ export default function Strength({ workoutId, today, data, history }) {
           unit={edit.field === 'weight' ? UNIT_LABEL[editingItem.ex.weightUnit] : ''}
           onClose={() => setEdit(null)}
           onSave={(v) => {
-            patchSet(edit.exerciseId, edit.setIndex, { [edit.field]: v }, edit.field === 'weight');
+            if (edit.field === 'seconds' && !editingSet.done && v != null) patchSeconds(editingItem.ex, editingSet, clampHold(v));
+            else patchSet(edit.exerciseId, edit.setIndex, { [edit.field]: v }, edit.field === 'weight');
             if (edit.markDone && v != null) markDone(editingItem.ex, editingSet, true);
             setEdit(null);
           }} />
       )}
+
+      {listOpen && (
+        <ExerciseList items={plans.items} session={session} current={exIdx}
+          onClose={() => setListOpen(false)}
+          onJump={(i) => { setListOpen(false); goStep(i); }}
+          onFinish={() => { setListOpen(false); goStep(FINISH); }} />
+      )}
+
+      {session.holdTimer && (() => {
+        const h = session.holdTimer;
+        const it = plans.items.find((i) => i.ex.id === h.exerciseId);
+        const total = setsOf(h.exerciseId).length;
+        return (
+          <HoldTimer key={`${h.exerciseId}-${h.setIndex}-${h.prepAt}`} seconds={h.seconds} initial={h}
+            title={it?.ex.name} subtitle={`סט ${h.setIndex + 1} מתוך ${total}`}
+            onChange={changeHold} onDone={holdDone} onCancel={holdCancel} />
+        );
+      })()}
     </>
+  );
+}
+
+const STATUS_LABEL = { done: '✓ הושלם', now: 'עכשיו', skipped: 'דילגת', todo: '' };
+
+/** "התרגילים באימון": every exercise with its state; tap to jump, finish from here. */
+function ExerciseList({ items, session, current, onClose, onJump, onFinish }) {
+  const [confirm, setConfirm] = useState(false);
+  const left = exercisesLeft(items, session.sets);
+  const finish = () => (left > 0 && !confirm ? setConfirm(true) : onFinish());
+  return (
+    <BottomSheet title="התרגילים באימון" onClose={onClose} className="ex-list-sheet">
+      <ol className="ex-list">
+        {items.map(({ ex, target }, i) => {
+          const st = exerciseStatus(ex.id, session.sets, { current: i === current, skipped: session.skipped || [] });
+          const label = st.state === 'partial' ? `${st.done}/${st.total} סטים` : STATUS_LABEL[st.state];
+          const amount = ex.kind === 'time' ? `${target.seconds} שנ'` : `${target.reps} חזרות`;
+          const weight = ex.weightUnit === 'bodyweight' ? 'משקל גוף' : target.weight != null ? `${target.weight} ק"ג` : '';
+          return (
+            <li key={ex.id}>
+              <button className={`ex-row ${st.state}`} onClick={() => onJump(i)} aria-current={i === current ? 'step' : undefined}>
+                <span className="ex-thumb"><ExerciseAnim id={ex.id} size={52} playing={false} alt="" /></span>
+                <span className="stack grow" style={{ gap: 0 }}>
+                  <b><bdi>{i + 1}</bdi>. {ex.name}</b>
+                  <span className="small muted"><bdi>{st.total || ex.sets}</bdi> ×<bdi>{amount}</bdi>{weight && <> · <bdi>{weight}</bdi></>}</span>
+                </span>
+                {label && <span className={`ex-state ${st.state}`}>{label}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+      {confirm && <p className="warn-text" role="alert">נשארו <bdi>{left}</bdi> תרגילים. לסיים בכל זאת?</p>}
+      <Button variant={confirm ? 'danger' : 'primary'} block onClick={finish}>{confirm ? 'כן, לסיים' : 'סיים אימון'}</Button>
+      {confirm && <Button variant="ghost" block onClick={() => setConfirm(false)}>חזרה</Button>}
+    </BottomSheet>
   );
 }
 
@@ -318,7 +428,7 @@ function Warmup({ done, workout, onToggle, onNext }) {
   );
 }
 
-function ExerciseStep({ item, sets, demo, setDemo, onToggle, onEdit, onAddSet, onApplyPlateau }) {
+function ExerciseStep({ item, sets, demo, setDemo, skipped, onSkip, onToggle, onPlay, onAdjust, onEdit, onAddSet, onApplyPlateau }) {
   const { ex, target, plateau: plat, tempo } = item;
   const bodyweight = ex.weightUnit === 'bodyweight';
   const range = ex.kind === 'time' ? `${ex.durationSec} שנ'` : `${ex.repRange[0]}${ex.repRange[1] !== ex.repRange[0] ? `–${ex.repRange[1]}` : ''} חזרות`;
@@ -333,7 +443,12 @@ function ExerciseStep({ item, sets, demo, setDemo, onToggle, onEdit, onAddSet, o
       </Stage>
 
       <div className="stack" style={{ gap: 6 }}>
-        <h2 className="ex-title">{ex.name}</h2>
+        <div className="row between" style={{ gap: 8 }}>
+          <h2 className="ex-title">{ex.name}</h2>
+          {skipped
+            ? <Pill tone="coral">דילגת</Pill>
+            : !sets.every((s) => s.done) && <Button variant="ghost" small onClick={onSkip}>דלג</Button>}
+        </div>
         <p className="muted">
           <bdi>{sets.length}</bdi> × <bdi>{range}</bdi> · מנוחה <bdi>{ex.restSec} שנ'</bdi>{!bodyweight && ` · ${UNIT_LABEL[ex.weightUnit]}`}
         </p>
@@ -353,7 +468,8 @@ function ExerciseStep({ item, sets, demo, setDemo, onToggle, onEdit, onAddSet, o
       <Card className="sets-card">
         {sets.map((s) => (
           <SetRow key={s.setIndex} set={s} ex={ex} active={s === active}
-            onEdit={(field) => onEdit(s, field)} onToggle={() => onToggle(s)} />
+            onEdit={(field) => onEdit(s, field)} onToggle={() => onToggle(s)}
+            onPlay={() => onPlay(s)} onAdjust={(d) => onAdjust(s, d)} />
         ))}
         {sets.length < ex.setsMax && (
           <Button variant="ghost" small onClick={onAddSet}>+ סט נוסף (עד <bdi>{ex.setsMax}</bdi>)</Button>

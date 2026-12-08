@@ -150,6 +150,27 @@ export function cancelRest() {
   });
 }
 
+// ---- Isometric hold (tag 'hold'): same mechanism as rest ----
+let holdIds = [];
+export function scheduleHold(endAt, exerciseName, url = '/') {
+  return enqueue(async () => {
+    if (!notificationsEnabled()) return null;
+    const ids = await schedule([{ fireAt: endAt, title: 'הזמן נגמר!', body: `${exerciseName}: הסט הושלם, מתחילה מנוחה`, tag: 'hold', url }]);
+    holdIds = ids;
+    await setMeta('holdNotify', ids);
+    return ids[0] || null;
+  }, null);
+}
+export function cancelHold() {
+  return enqueue(async () => {
+    const ids = holdIds.length ? holdIds : (await getMeta('holdNotify')) || [];
+    holdIds = [];
+    if (!ids.length) return;
+    await setMeta('holdNotify', []);
+    await cancelIds(ids);
+  });
+}
+
 // ---- Run: one notification per segment change, scheduled at once ----
 export function scheduleRun(segs, timer) {
   return enqueue(async () => {
@@ -186,6 +207,7 @@ function startWatcher() {
     }
     if (due.length) {
       restIds = restIds.filter((id) => !due.includes(id));
+      holdIds = holdIds.filter((id) => !due.includes(id));
       enqueue(() => cancelIds(due));
     }
   }, WATCH_EVERY_MS);

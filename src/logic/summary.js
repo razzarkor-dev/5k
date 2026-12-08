@@ -19,7 +19,7 @@ export function streak(today, history = {}) {
     if (tp.status === 'before') break;
     if (tp.status === 'done') continue;
     const m = tp.main;
-    if (m.type === 'rest') continue;
+    if (m.type === 'rest' || m.type === 'weekDone') continue;
     const done = m.type === 'strength' ? !!m.session && sessionCounts(m.session) : !!m.done;
     if (done) n++;
     else if (i === 0) continue; // today is still open

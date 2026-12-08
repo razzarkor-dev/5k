@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>קילו – אב טיפוס אנימציה</title>
+<meta name="claude:search" content="Interactive animation prototype of an original round coral mascot character with a lime sweatband, drawn in layered SVG and animated part by part. The viewer switches between idle breathing and blinking, a slow-tempo goblet squat with rep counter, a celebration jump with confetti, and a tired panting state. Dark app-style stage with chunky buttons and a slow-motion toggle, similar to a game character rig demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: playful game-character demo inside the 5k app's dark shell
+   IDEA: a character select / animation test bench from a mobile game
+   PICTURE: Kilo himself, large on a white stage, every body part moving on its own
+   COLOUR and TYPE: near-black shell, lime action colour, coral character; Rubik
+   LAYOUT: title, stage (the picture), state buttons, live status line */
+:root{color-scheme:light dark;--bg:light-dark(#F4F5EE,#0B0B10);--s1:light-dark(#FFFFFF,#17171F);--s2:light-dark(#E9EBE1,#22222D);--ink:light-dark(#14141A,#F6F6F8);--mu:light-dark(#6B6B78,#9B9BAA);--line:light-dark(#DCDFD2,#2E2E3A);--ac:#C6FF3D;--acd:#8FC21A;--onac:#0B0B10;--acText:light-dark(#4C7500,#C6FF3D)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+.wrap{max-width:460px;margin:0 auto;padding:20px 16px 32px}
+h1{font-size:28px;font-weight:800;line-height:1.1;margin:4px 0 4px}
+.sub{color:var(--mu);font-size:15px;margin:0 0 16px}
+.stage{position:relative;background:#fff;border-radius:28px;overflow:hidden;aspect-ratio:4/5;box-shadow:0 0 0 1px var(--line)}
+.stage svg{position:absolute;inset:0;width:100%;height:100%}
+.chip{position:absolute;top:12px;padding:6px 12px;border-radius:999px;font-size:13px;font-weight:700}
+.chip.l{left:12px;background:#0B0B10;color:#fff}.chip.r{right:12px;background:var(--ac);color:var(--onac)}
+.status{display:flex;justify-content:space-between;align-items:center;margin:14px 2px 12px;font-weight:700}
+.status .ph{font-size:20px}.status .rep{color:var(--mu);font-size:15px}
+.btns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+.b{font:700 15px Rubik,system-ui;border:0;border-radius:16px;min-height:52px;padding:8px 4px;background:var(--s2);color:var(--ink);box-shadow:0 4px 0 var(--line);cursor:pointer;transition:transform .08s,box-shadow .08s}
+.b:active{transform:translateY(3px);box-shadow:0 1px 0 var(--line)}
+.b.on{background:var(--ac);color:var(--onac);box-shadow:0 4px 0 var(--acd)}
+.b:focus-visible{outline:3px solid var(--acText);outline-offset:2px}
+.row{display:flex;justify-content:space-between;align-items:center;margin-top:14px;gap:12px}
+.tog{display:flex;align-items:center;gap:10px;font-weight:500;color:var(--mu);min-height:44px;cursor:pointer}
+.tog input{width:22px;height:22px;accent-color:#8FC21A}
+.layers{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}
+.layers span{font-size:13px;padding:5px 10px;border-radius:999px;background:var(--s1);border:1px solid var(--line);color:var(--mu)}
+.layers span.live{color:var(--acText);border-color:currentColor}
+.note{font-size:13px;color:var(--mu);margin-top:16px}
+</style>
+<div class="wrap">
+  <h1>קילו · אב טיפוס</h1>
+  <p class="sub">כל חלק בגוף זז בנפרד: נשימה, מצמוץ, מבט, גבות, פה, ידיים ורגליים</p>
+  <div class="stage">
+    <svg id="sv" viewBox="0 -40 400 500" role="img" aria-label="הדמות קילו בתנועה"></svg>
+    <span class="chip l" id="chipL">מנוחה</span>
+    <span class="chip r" id="chipR">חי</span>
+  </div>
+  <div class="status"><span class="ph" id="ph">נושם, ממצמץ, מסתכל</span><span class="rep" id="rep"></span></div>
+  <div class="btns" role="group" aria-label="מצב הדמות">
+    <button class="b on" data-m="idle">מנוחה</button>
+    <button class="b" data-m="squat">סקוואט</button>
+    <button class="b" data-m="celebrate">חגיגה</button>
+    <button class="b" data-m="tired">עייף</button>
+  </div>
+  <div class="row">
+    <label class="tog"><input type="checkbox" id="slow"> הילוך איטי (×0.4)</label>
+  </div>
+  <div class="layers" id="layers"></div>
+  <p class="note">אב טיפוס: קילו צויר מחדש בקוד כשכבות נפרדות, כדי שכל חלק יוכל לזוז לבד. באפליקציה זה יהיה רכיב אחד עם מצבים, שמוחלף בקלות ב-Rive אם נרצה בהמשך.</p>
+</div>
+<script>
+{
+const NS='http://www.w3.org/2000/svg';
+const C={coral:'#FF7A45',coralL:'#FFA174',ink:'#2B1A14',lime:'#C6FF3D',limeD:'#8FC21A',mouth:'#4A1712',tongue:'#FF6B81',cheek:'#FF5E7A',gray:'#4A4A55',grayL:'#6E6E7C',box:'#3A3A46'};
+const sv=document.getElementById('sv');
+const el=(tag,attrs={},parent=sv)=>{const e=document.createElementNS(NS,tag);for(const k in attrs)e.setAttribute(k,attrs[k]);parent.appendChild(e);return e};
+const set=(e,attrs)=>{for(const k in attrs)e.setAttribute(k,attrs[k])};
+// defs
+const defs=el('defs');
+['L','R'].forEach(s=>{const cp=el('clipPath',{id:'eye'+s},defs);el('ellipse',{cx:0,cy:0,rx:13,ry:17},cp)});
+// scene layers
+const shadow=el('ellipse',{cx:200,cy:426,rx:96,ry:12,fill:'#000',opacity:.12});
+const box=el('g',{opacity:0});
+el('rect',{x:118,y:352,width:164,height:72,rx:12,fill:C.box,stroke:C.ink,'stroke-width':5},box);
+el('rect',{x:128,y:359,width:144,height:8,rx:4,fill:'#5A5A68'},box);
+// Merged-outline rig: every outline is drawn first, every fill on top of it,
+// so legs, hips, arms and hands melt into one silhouette instead of stacked parts.
+const BODY_D='M-88 -40 C-96 -150 -62 -238 2 -238 C66 -238 98 -150 90 -40 C86 4 50 14 0 14 C-50 14 -84 4 -88 -40 Z';
+const LO=12; // outline thickness added on each limb (6px each side)
+const legO=['L','R'].map(()=>el('path',{fill:'none',stroke:C.ink,'stroke-width':30+LO,'stroke-linecap':'round','stroke-linejoin':'round'}));
+const armO=['L','R'].map(()=>({p:el('path',{fill:'none',stroke:C.ink,'stroke-width':24+LO,'stroke-linecap':'round','stroke-linejoin':'round'}),h:el('circle',{r:15+LO/2,fill:C.ink})}));
+const bodyO=el('g');
+el('path',{d:BODY_D,fill:C.ink,stroke:C.ink,'stroke-width':12,'stroke-linejoin':'round'},bodyO);
+const legF=['L','R'].map(()=>el('path',{fill:'none',stroke:C.coral,'stroke-width':30,'stroke-linecap':'round','stroke-linejoin':'round'}));
+const legs=legO.map((o,i)=>({o,f:legF[i]}));
+const shoes=['L','R'].map(()=>{const g=el('g');el('ellipse',{cx:0,cy:0,rx:29,ry:15,fill:'#fff',stroke:C.ink,'stroke-width':6},g);el('path',{d:'M-12 -6 L12 -6',stroke:C.lime,'stroke-width':5,'stroke-linecap':'round'},g);el('path',{d:'M-27 6 Q0 14 27 6',fill:'none',stroke:'#D9D9E0','stroke-width':4,'stroke-linecap':'round'},g);return g});
+// body fill group (holds all face details)
+const body=el('g');
+el('path',{d:BODY_D,fill:C.coral},body);
+el('ellipse',{cx:0,cy:-62,rx:54,ry:44,fill:C.coralL,opacity:.5},body);
+el('path',{d:'M-60 -200 C-50 -222 -20 -232 6 -232',fill:'none',stroke:'#fff',opacity:.35,'stroke-width':7,'stroke-linecap':'round'},body);
+const tails=el('g',{},body);
+const tail1=el('path',{d:'M0 0 C16 -8 30 -4 44 -14 L48 -2 C34 8 16 10 0 9 Z',fill:C.lime,stroke:C.ink,'stroke-width':4,'stroke-linejoin':'round'},tails);
+const tail2=el('path',{d:'M0 4 C14 4 26 12 38 10 L38 22 C24 24 12 18 0 14 Z',fill:C.limeD,stroke:C.ink,'stroke-width':4,'stroke-linejoin':'round'},tails);
+el('path',{d:'M-84 -202 C-40 -220 40 -220 86 -202 L88 -176 C40 -194 -40 -194 -86 -176 Z',fill:C.lime,stroke:C.ink,'stroke-width':5,'stroke-linejoin':'round'},body);
+el('path',{d:'M-70 -196 C-30 -210 30 -210 72 -196',fill:'none',stroke:'#fff',opacity:.5,'stroke-width':3,'stroke-linecap':'round'},body);
+const cheeks=[-54,54].map(x=>el('ellipse',{cx:x,cy:-122,rx:12,ry:7,fill:C.cheek,opacity:.35},body));
+const eyes=[['L',-32],['R',32]].map(([s,x])=>{const g=el('g',{},body);const inner=el('g',{'clip-path':`url(#eye${s})`},g);el('ellipse',{cx:0,cy:0,rx:13,ry:17,fill:C.ink},inner);const hl=el('circle',{cx:4,cy:-6,r:4.5,fill:'#fff'},inner);el('circle',{cx:-4,cy:6,r:2,fill:'#fff',opacity:.7},inner);const lid=el('rect',{x:-16,y:-19,width:32,height:0,fill:C.coral},inner);const lidLine=el('path',{d:'',stroke:C.ink,'stroke-width':3.5,'stroke-linecap':'round',fill:'none'},g);return {g,x,lid,lidLine,hl}});
+const brows=[-1,1].map(s=>el('path',{fill:'none',stroke:C.ink,'stroke-width':6,'stroke-linecap':'round'},body));
+const mSmile=el('g',{},body);
+el('path',{d:'M-26 -128 Q0 -96 26 -128 Q0 -120 -26 -128 Z',fill:C.mouth,stroke:C.ink,'stroke-width':4,'stroke-linejoin':'round'},mSmile);
+el('ellipse',{cx:0,cy:-110,rx:9,ry:4.5,fill:C.tongue},mSmile);
+const mGrit=el('g',{opacity:0},body);
+el('path',{d:'M-25 -126 Q0 -118 25 -126 L23 -110 Q0 -104 -23 -110 Z',fill:'#fff',stroke:C.ink,'stroke-width':4,'stroke-linejoin':'round'},mGrit);
+el('path',{d:'M-22 -118 Q0 -112 22 -118 M-8 -123 L-8 -107 M8 -123 L8 -107',fill:'none',stroke:C.ink,'stroke-width':2.5},mGrit);
+const mOh=el('ellipse',{cx:0,cy:-116,rx:10,ry:10,fill:C.mouth,stroke:C.ink,'stroke-width':4,opacity:0},body);
+const sweatG=el('g',{},body);
+// dumbbell + arms in front
+const bell=el('g',{opacity:0});
+el('rect',{x:-6,y:-26,width:12,height:52,rx:4,fill:C.grayL,stroke:C.ink,'stroke-width':4},bell);
+el('rect',{x:-26,y:-44,width:52,height:20,rx:7,fill:C.gray,stroke:C.ink,'stroke-width':4},bell);
+el('rect',{x:-26,y:24,width:52,height:20,rx:7,fill:C.gray,stroke:C.ink,'stroke-width':4},bell);
+el('rect',{x:-20,y:-40,width:40,height:4,rx:2,fill:'#7A7A88'},bell);
+// arm mask: arm edges are drawn only where the arm crosses over the torso, never at the shoulder
+const mask=el('mask',{id:'overBody',maskUnits:'userSpaceOnUse',x:-200,y:-300,width:800,height:900},defs);
+const maskBody=el('path',{d:BODY_D,fill:'#fff'},mask);
+const maskSh=[0,1].map(()=>el('circle',{r:30,fill:'#000'},mask));
+const armDG=el('g',{mask:'url(#overBody)'});
+const armD=[0,1].map(()=>({p:el('path',{fill:'none',stroke:C.ink,'stroke-width':24+LO-4,'stroke-linecap':'round','stroke-linejoin':'round'},armDG),h:el('circle',{r:15+LO/2-2,fill:C.ink},armDG)}));
+const armF=['L','R'].map(()=>({p:el('path',{fill:'none',stroke:C.coral,'stroke-width':24,'stroke-linecap':'round','stroke-linejoin':'round'}),h:el('circle',{r:15,fill:C.coral})}));
+const arms=armO.map((o,i)=>({o:o.p,ho:o.h,f:armF[i].p,h:armF[i].h,d:armD[i].p,hd:armD[i].h}));
+const confG=el('g');
+
+// helpers
+const lerp=(a,b,k)=>a+(b-a)*k, clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const eio=k=>k<.5?4*k*k*k:1-Math.pow(-2*k+2,3)/2, eout=k=>1-Math.pow(1-k,3);
+function ik(ax,ay,bx,by,l1,l2,side){let dx=bx-ax,dy=by-ay,d=Math.hypot(dx,dy)||1;const ux=dx/d,uy=dy/d;d=clamp(d,Math.abs(l1-l2)+.5,l1+l2-.5);const a=Math.acos(clamp((l1*l1+d*d-l2*l2)/(2*l1*d),-1,1)),base=Math.atan2(uy,ux);const j1=[ax+l1*Math.cos(base+a),ay+l1*Math.sin(base+a)],j2=[ax+l1*Math.cos(base-a),ay+l1*Math.sin(base-a)];const j=side<0?(j1[0]<j2[0]?j1:j2):(j1[0]>j2[0]?j1:j2);return{j,e:[ax+ux*d,ay+uy*d]}}
+
+// state
+let mode='idle',mt=0,last=performance.now(),slow=false,reps=0,jumpN=0;
+const P={hx:200,hy:296,sx:1,sy:1,jy:0,look:0,lookY:0,effort:0,smile:1,oh:0,lidBase:0,browT:0,boxO:0,bellO:0,arm:'idle',tired:0};
+const S={...P};
+let nextBlink=1.5,blinkT=-1,dbl=false,nextLook=2,lookT=0,lookY=0;
+let tailA=0,tailV=0,prevHy=296;
+let conf=[],sweat=[],sweatNext=0;
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ph=document.getElementById('ph'),rep=document.getElementById('rep'),chipL=document.getElementById('chipL');
+const LAYERS={idle:['נשימה','מצמוץ','מבט','העברת משקל','סרט מתנופף'],squat:['קצב 3-1-1','IK לברכיים','מאמץ בפנים','נשימה','מצמוץ','רעד בעצירה'],celebrate:['כיווץ ומתיחה','קפיצה','ידיים למעלה','קונפטי'],tired:['נשימה מהירה','עפעפיים כבדים','זיעה','פה פתוח']};
+function showLayers(){document.getElementById('layers').innerHTML=LAYERS[mode].map(l=>`<span class="live">${l}</span>`).join('')}
+
+function setMode(m){mode=m;mt=0;reps=0;jumpN=0;document.querySelectorAll('.b').forEach(b=>b.classList.toggle('on',b.dataset.m===m));chipL.textContent={idle:'מנוחה',squat:'סקוואט גובלט',celebrate:'חגיגה',tired:'עייף'}[m];rep.textContent='';showLayers()}
+document.querySelectorAll('.b').forEach(b=>b.addEventListener('click',()=>setMode(b.dataset.m)));
+document.getElementById('slow').addEventListener('change',e=>{slow=e.target.checked});
+
+function burst(x,y){const cols=[C.lime,'#FF7A45','#3DDC84','#FFC83D','#7AD7FF','#FF5E7A'];for(let i=0;i<46;i++){const a=-Math.PI/2+(Math.random()-.5)*2.2,v=260+Math.random()*260;conf.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,r:Math.random()*360,vr:(Math.random()-.5)*720,c:cols[i%cols.length],w:6+Math.random()*6,h:10+Math.random()*8,life:2.2})}}
+
+function targets(t,dt){
+  const T={hx:200,hy:296,sx:1,sy:1,jy:0,effort:0,smile:1,oh:0,lidBase:0,browT:0,boxO:0,bellO:0,arm:'idle',tired:0};
+  let breathP=3.4,breathA=1;
+  if(mode==='idle'){T.hx=200+3.5*Math.sin(t*.55);T.hy=296+1.5*Math.sin(t*.55*2);ph.textContent='נושם, ממצמץ, מסתכל'}
+  if(mode==='squat'){
+    T.boxO=1;T.bellO=1;T.arm='goblet';const cyc=5.8,c=t%cyc,top=292,bot=330;
+    if(Math.floor(t/cyc)>reps){reps=Math.floor(t/cyc);if(reps>=8){setMode('celebrate');return targets(0,dt)}}
+    rep.textContent=`חזרה ${Math.min(reps+1,8)}/8`;
+    if(c<3){const k=eio(c/3);T.hy=lerp(top,bot,k);T.effort=.25+.35*k;T.sy=1-.03*k;T.sx=1+.03*k;ph.textContent='יורדים לאט · '+Math.ceil(3-c)}
+    else if(c<4){T.hy=bot+.7*Math.sin(t*55);T.effort=1;T.sy=.965;T.sx=1.035;ph.textContent='עוצרים'}
+    else if(c<5){const k=eout(c-4);T.hy=lerp(bot,top,k);T.effort=1-.5*k;T.sy=lerp(.965,1.03,Math.sin(k*Math.PI));T.sx=lerp(1.035,.98,Math.sin(k*Math.PI));ph.textContent='עולים!'}
+    else{T.hy=top;T.effort=0;ph.textContent='נושמים למעלה'}
+    T.smile=1-T.effort;breathP=2.4;breathA=1.3;
+  }
+  if(mode==='celebrate'){
+    const cyc=1.6,c=t%cyc,n=Math.floor(t/cyc);
+    if(n>=3){setMode('idle');return targets(0,dt)}
+    if(n>jumpN||(t<.01)){jumpN=n}
+    T.arm='up';T.smile=1;breathA=.3;ph.textContent='יש! סיימת סט';
+    if(c<.25){const k=eio(c/.25);T.hy=296+18*k;T.sy=1-.1*k;T.sx=1+.1*k;T.arm='crouch'}
+    else if(c<.6){const k=eout((c-.25)/.35);T.jy=-80*k;T.hy=296-6*k;T.sy=lerp(.9,1.08,Math.min(1,k*2))-(k>.5?(k-.5)*.12:0);T.sx=lerp(1.1,.94,Math.min(1,k*2));if(c-dt<.25)burst(200,40)}
+    else if(c<.95){const k=(c-.6)/.35;T.jy=-80*(1-k*k);T.sy=1.02;T.sx=.99}
+    else if(c<1.15){const k=Math.sin((c-.95)/.2*Math.PI);T.hy=296+14*k;T.sy=1-.09*k;T.sx=1+.09*k;T.arm='crouch'}
+    else{T.hy=296;T.arm='up'}
+    T.browT=-.6;
+  }
+  if(mode==='tired'){T.tired=1;T.hy=302;T.hx=200+2*Math.sin(t*.8);T.lidBase=.42;T.smile=0;T.oh=1;T.browT=.8;T.arm='hang';breathP=1.25;breathA=2.6;ph.textContent='מתנשף. מנוחה של 2 דק\'';
+    if(t>sweatNext){sweatNext=t+.9+Math.random()*.8;sweat.push({x:(Math.random()<.5?-1:1)*(40+Math.random()*30),y:-200,vy:0,life:1.6})}}
+  const br=Math.sin(t*2*Math.PI/breathP);
+  T.sy*=1+.022*br*breathA;T.sx*=1-.01*br*breathA;T.breath=br*breathA;
+  return T;
+}
+
+function frame(now){
+  let dt=Math.min(.05,(now-last)/1000);last=now;if(slow)dt*=.4;mt+=dt;const t=mt;
+  const T=targets(t,dt);
+  const k=1-Math.exp(-dt*16),ks=1-Math.exp(-dt*7);
+  for(const key of ['hx','hy','sx','sy','jy','effort','smile','oh','lidBase','browT','boxO','bellO','tired'])S[key]=lerp(S[key],T[key],key==='hy'||key==='jy'||key==='sx'||key==='sy'?k:ks);
+  // blink
+  if(t>nextBlink&&blinkT<0){blinkT=0;dbl=Math.random()<.25}
+  let blink=0;if(blinkT>=0){blinkT+=dt;const d=.16;blink=blinkT<d?Math.sin(blinkT/d*Math.PI):0;if(blinkT>d){if(dbl&&blinkT<d*2.2){blink=Math.sin((blinkT-d*1.2)/d*Math.PI);if(blinkT-d*1.2<0)blink=0}else{blinkT=-1;nextBlink=t+1.8+Math.random()*3.2}}}
+  // look
+  if(t>nextLook){nextLook=t+2+Math.random()*3.5;lookT=mode==='squat'?0:(Math.random()-.5)*10;lookY=(Math.random()-.5)*4}
+  S.look=lerp(S.look,lookT,ks);S.lookY=lerp(S.lookY,lookY,ks);
+  // tail spring
+  const vy=(S.hy+S.jy-prevHy)/Math.max(dt,.001);prevHy=S.hy+S.jy;
+  tailV+=(-60*tailA-7*tailV+(-vy*.08))*dt;tailA+=tailV*dt;
+  // apply body
+  const hx=S.hx,hy=S.hy+S.jy;
+  const bt=`translate(${hx.toFixed(2)} ${hy.toFixed(2)}) scale(${S.sx.toFixed(4)} ${S.sy.toFixed(4)})`;
+  set(body,{transform:bt});set(bodyO,{transform:bt});set(maskBody,{transform:bt});
+  set(tails,{transform:`translate(86 -192) rotate(${(tailA*1+Math.sin(t*2.2)*4).toFixed(2)})`});
+  const W=(x,y)=>[hx+S.sx*x,hy+S.sy*y];
+  // eyes
+  const lid=clamp(Math.max(S.lidBase,blink),0,1);
+  eyes.forEach(e=>{set(e.g,{transform:`translate(${(e.x+S.look).toFixed(2)} ${(-150+S.lookY).toFixed(2)})`});const h=36*lid;set(e.lid,{height:h.toFixed(2)});set(e.lidLine,{d:lid>.04?`M-13 ${(-19+h).toFixed(1)} Q0 ${(-15+h).toFixed(1)} 13 ${(-19+h).toFixed(1)}`:''})});
+  // brows
+  brows.forEach((b,i)=>{const s=i?1:-1;const inner=-176+S.effort*7+S.browT*-4,outer=-180-S.effort*2+S.browT*6;const x1=s*18,x2=s*46;set(b,{d:`M${x2} ${outer.toFixed(1)} Q${s*32} ${(Math.min(inner,outer)-6).toFixed(1)} ${x1} ${inner.toFixed(1)}`})});
+  // mouth
+  const grit=clamp(S.effort*1.4-.3,0,1);
+  set(mSmile,{opacity:clamp(S.smile*(1-grit)*(1-S.oh),0,1).toFixed(2)});set(mGrit,{opacity:grit.toFixed(2)});
+  const ohOpen=S.oh*(.55+.45*Math.max(0,T.breath/2.6));set(mOh,{opacity:clamp(S.oh,0,1).toFixed(2),ry:(4+10*ohOpen).toFixed(2),rx:(9+2*ohOpen).toFixed(2)});
+  cheeks.forEach(c=>set(c,{opacity:(.3+.35*S.effort+.15*S.tired).toFixed(2)}));
+  // legs
+  const ank=[[156,404+S.jy],[244,404+S.jy]];
+  [-1,1].forEach((s,i)=>{const hip=W(s*40,-6);const r=ik(hip[0],hip[1],ank[i][0],ank[i][1],60,60,s);const d=`M${hip[0].toFixed(1)} ${hip[1].toFixed(1)} L${r.j[0].toFixed(1)} ${r.j[1].toFixed(1)} L${r.e[0].toFixed(1)} ${r.e[1].toFixed(1)}`;set(legs[i].o,{d});set(legs[i].f,{d});set(shoes[i],{transform:`translate(${(ank[i][0]+s*6).toFixed(1)} ${(ank[i][1]+8).toFixed(1)})`})});
+  // arms
+  const br=T.breath||0;
+  [-1,1].forEach((s,i)=>{const sh=W(s*70,-112);let tx,ty;
+    if(T.arm==='goblet'){[tx,ty]=W(s*14,-82)}
+    else if(T.arm==='up'){tx=sh[0]+s*42;ty=sh[1]-74}
+    else if(T.arm==='crouch'){tx=sh[0]+s*40;ty=sh[1]+50}
+    else if(T.arm==='hang'){tx=sh[0]+s*16;ty=sh[1]+84+br*1.5}
+    else{tx=sh[0]+s*(20+2*Math.sin(t*1.1+i));ty=sh[1]+80-br*1.5}
+    const A=arms[i];A.tx=lerp(A.tx??tx,tx,k*1.1);A.ty=lerp(A.ty??ty,ty,k*1.1);
+    const r=ik(sh[0],sh[1],A.tx,A.ty,46,46,s);const d=`M${sh[0].toFixed(1)} ${sh[1].toFixed(1)} L${r.j[0].toFixed(1)} ${r.j[1].toFixed(1)} L${r.e[0].toFixed(1)} ${r.e[1].toFixed(1)}`;set(A.o,{d});set(A.f,{d});set(A.d,{d});const hc={cx:r.e[0].toFixed(1),cy:r.e[1].toFixed(1)};set(A.h,hc);set(A.ho,hc);set(A.hd,hc);
+    set(maskSh[i],{cx:sh[0].toFixed(1),cy:sh[1].toFixed(1)})});
+  // dumbbell between hands
+  const hm=[(arms[0].tx+arms[1].tx)/2,(arms[0].ty+arms[1].ty)/2];
+  set(bell,{opacity:S.bellO.toFixed(2),transform:`translate(${hm[0].toFixed(1)} ${(hm[1]-2).toFixed(1)})`});
+  set(box,{opacity:S.boxO.toFixed(2)});
+  set(shadow,{rx:(96+S.jy*.5).toFixed(1),opacity:(.12+S.jy*.0008).toFixed(3)});
+  // sweat
+  sweat=sweat.filter(p=>(p.life-=dt)>0);sweat.forEach(p=>{p.vy+=260*dt;p.y+=p.vy*dt});
+  sweatG.innerHTML=sweat.map(p=>`<path d="M${p.x} ${p.y} q-6 10 0 14 q6 -4 0 -14z" fill="#7AD7FF" stroke="${C.ink}" stroke-width="2" opacity="${Math.min(1,p.life*1.5).toFixed(2)}"/>`).join('');
+  // confetti
+  conf=conf.filter(p=>(p.life-=dt)>0);conf.forEach(p=>{p.vy+=700*dt;p.vx*=.99;p.x+=p.vx*dt;p.y+=p.vy*dt;p.r+=p.vr*dt});
+  confG.innerHTML=conf.map(p=>`<rect x="${(-p.w/2).toFixed(1)}" y="${(-p.h/2).toFixed(1)}" width="${p.w.toFixed(1)}" height="${p.h.toFixed(1)}" rx="2" fill="${p.c}" transform="translate(${p.x.toFixed(1)} ${p.y.toFixed(1)}) rotate(${p.r.toFixed(0)})" opacity="${Math.min(1,p.life).toFixed(2)}"/>`).join('');
+  if(!reduce)requestAnimationFrame(frame);
+}
+showLayers();
+if(reduce){ph.textContent='הפחתת תנועה פעילה: מוצג פריים אחד';frame(performance.now())}else requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

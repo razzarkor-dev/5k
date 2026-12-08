@@ -74,8 +74,9 @@ export function runWeekFor(week, shift = 0) {
  * 3. todayPlan(date, history)
  * history = { strengthSessions: [], runSessions: [], runWeekShift: 0 }
  *
- * Missed strength workouts move to the next free window (mon/wed/fri or a rest day),
- * always keeping A→B→C order, and never two strength sessions in one day.
+ * A strength window shows the first of A→B→C not done yet in this plan week (so B on Monday →
+ * A on Wednesday → C on Friday). Missed workouts move to the next free window (mon/wed/fri or a
+ * rest day), and never two strength sessions in one day. All three done on a strength day → weekDone.
  */
 export function todayPlan(date, history = {}, p = plan) {
   const iso = toISO(date);
@@ -111,7 +112,7 @@ export function todayPlan(date, history = {}, p = plan) {
       ...base, status: 'active',
       main: {
         type: 'strength', workoutId: today.workoutId, done: !!today.finished, inProgress: !today.finished,
-        session: today, moved: scheduledDayOf(today.workoutId, p) !== dk,
+        session: today, moved: scheduledDayOf(today.workoutId, p) !== dk, scheduledDay: scheduledDayOf(today.workoutId, p),
       },
     };
   }
@@ -132,7 +133,10 @@ export function todayPlan(date, history = {}, p = plan) {
   if (sched.type === 'run') {
     const runWeek = runWeekFor(week, history.runWeekShift);
     const rw = p.runWeeks.find((w) => w.week === runWeek);
-    const loggedRun = runs.find((r) => r.date === iso);
+    // Today's run, or this slot's run already done earlier this week (free choice of workout).
+    const weekStart = mondayOf(iso);
+    const loggedRun = runs.find((r) => r.date === iso)
+      || runs.find((r) => r.slot === sched.slot && r.date >= weekStart && r.date < iso);
     return {
       ...base, status: 'active',
       main: {
@@ -144,6 +148,9 @@ export function todayPlan(date, history = {}, p = plan) {
   }
 
   const allDone = workoutsForWeek(week, p).every((w) => !pending.includes(w));
+  // A strength day with A, B and C all done already: "השבוע הושלם" (free choice still possible).
+  // (Not in the taper week, where Wednesday/Friday are rest by plan.)
+  if (allDone && sched.type === 'strength' && workoutsForWeek(week, p).includes(sched.workout)) return { ...base, status: 'active', main: { type: 'weekDone' } };
   return { ...base, status: 'active', main: { type: 'rest', strengthWeekDone: allDone } };
 }
 

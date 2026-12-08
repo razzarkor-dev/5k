@@ -1,6 +1,7 @@
 // Strength progression: double progression, knee adjustment, plateau detection.
 import { plan } from '../plan/index.js';
 import { planWeek } from './schedule.js';
+import { HOLD_MIN_SEC, HOLD_PAIN_CUT_SEC } from './hold.js';
 
 const RULES = plan.rules;
 
@@ -93,6 +94,16 @@ export function nextTarget(exercise, history = [], opts = {}) {
 export function kneeAdjust(exercise, target, lastKneePain) {
   const limit = RULES.painMaxDuring;
   if (!exercise.kneeLoad || lastKneePain === null || lastKneePain === undefined || lastKneePain <= limit) return target;
+  if (exercise.kind === 'time' && Number(target.seconds) > 0) {
+    // Isometric holds: 10 s shorter instead of a lighter weight.
+    return {
+      ...target,
+      originalSeconds: target.seconds,
+      seconds: Math.max(HOLD_MIN_SEC, target.seconds - HOLD_PAIN_CUT_SEC),
+      kneeAdjusted: true,
+      kneeNote: `כאב ברך ${lastKneePain}/10 בפעם הקודמת (מעל ${limit}): ${HOLD_PAIN_CUT_SEC} שניות פחות`,
+    };
+  }
   if (!(Number(target.weight) > 0)) {
     return { ...target, kneeAdjusted: true, kneeNote: `כאב ברך ${lastKneePain}/10 בפעם הקודמת: להוריד מאמץ ולעצור אם כואב` };
   }

@@ -113,6 +113,28 @@ describe('todayPlan', () => {
     expect(todayPlan('2026-12-08', { runWeekShift: 1 }).main.runWeek).toBe(1);
   });
 
+  it('B on Monday (free choice) → A on Wednesday → C on Friday', () => {
+    const h = { strengthSessions: [done('2026-12-07', 'B')] };
+    expect(todayPlan('2026-12-07', h).main).toMatchObject({ type: 'strength', workoutId: 'B', done: true });
+    expect(todayPlan('2026-12-09', h).main).toMatchObject({ type: 'strength', workoutId: 'A' });
+    h.strengthSessions.push(done('2026-12-09', 'A'));
+    expect(todayPlan('2026-12-10', h).main.type).toBe('rest'); // C is due Friday
+    expect(todayPlan('2026-12-11', h).main).toMatchObject({ type: 'strength', workoutId: 'C', moved: false });
+  });
+
+  it('a strength day with A, B and C already done shows "week done"', () => {
+    const h = { strengthSessions: [done('2026-12-07', 'A'), done('2026-12-08', 'B'), done('2026-12-09', 'C')] };
+    expect(todayPlan('2026-12-11', h).main.type).toBe('weekDone');
+    expect(todayPlan('2026-12-10', h).main).toMatchObject({ type: 'rest', strengthWeekDone: true });
+  });
+
+  it('a run slot done earlier in the week shows as done on its day', () => {
+    const h = { runSessions: [{ date: '2026-12-09', slot: 'saturday', runMinutes: 10 }] };
+    expect(todayPlan('2026-12-12', h).main).toMatchObject({ type: 'run', slot: 'saturday', done: true });
+    expect(todayPlan('2026-12-08', h).main).toMatchObject({ type: 'run', slot: 'tuesday', done: false });
+    expect(todayPlan('2026-12-19', h).main.done).toBe(false); // next week
+  });
+
   it('nextStrengthWindow finds the next free strength day', () => {
     expect(nextStrengthWindow('2026-12-08')).toEqual({ date: '2026-12-09', workoutId: 'A' });
   });

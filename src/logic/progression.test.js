@@ -50,6 +50,12 @@ describe('kneeAdjust', () => {
   it('no change at pain 3 or below', () => {
     expect(kneeAdjust(goblet, t, 3)).toEqual(t);
   });
+  it('isometric holds: 10 s shorter after pain > 3, never below 5 s', () => {
+    const wallsit = { id: 'wallsit', kind: 'time', kneeLoad: true, durationSec: 45 };
+    expect(kneeAdjust(wallsit, { weight: null, seconds: 45 }, 5)).toMatchObject({ seconds: 35, kneeAdjusted: true, originalSeconds: 45 });
+    expect(kneeAdjust(wallsit, { weight: null, seconds: 12 }, 5).seconds).toBe(5);
+    expect(kneeAdjust(wallsit, { weight: null, seconds: 45 }, 3).seconds).toBe(45);
+  });
   it('no change for exercises without knee load', () => {
     expect(kneeAdjust(bench, { weight: 55, reps: 8 }, 8)).toEqual({ weight: 55, reps: 8 });
   });
