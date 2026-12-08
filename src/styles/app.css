@@ -472,6 +472,18 @@ ul.plain { list-style: none; padding: 0; margin: 0; display: flex; flex-directio
   display: flex; flex-direction: column; gap: 6px; border-top: 1px solid var(--line);
 }
 
+/* ---------- Kilo (SVG character) + lab ---------- */
+.kilo-svg { display: block; overflow: visible; }
+.lab-stage { background: var(--stage-bg); border-radius: var(--radius-hero); display: grid; place-items: center; padding: 8px; overflow: hidden; }
+.lab-toggles { gap: 4px 16px; }
+.lab-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.lab-btn {
+  min-height: 44px; border-radius: 14px; border: 1px solid var(--line); background: var(--surface-2); color: var(--text);
+  font-size: 0.85rem; font-weight: 600; cursor: pointer; padding: 4px 6px; line-height: 1.2;
+}
+.lab-btn.on { background: var(--accent); color: var(--on-accent); border-color: var(--accent-depth); }
+.lab-btn.todo { opacity: 0.45; }
+
 /* ---------- Reduced motion: no animation anywhere ---------- */
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {

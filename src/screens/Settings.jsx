@@ -143,6 +143,11 @@ export default function Settings({ today, data, storage, onStorage }) {
         </Card>
 
         <Card>
+          <h2>קילו</h2>
+          <a className="btn ghost block" href="#/kilo-lab">מעבדת קילו</a>
+        </Card>
+
+        <Card>
           <h2>איפוס</h2>
           {resetStep === 0 && <button className="btn danger block" onClick={() => setResetStep(1)}>מחיקת כל הנתונים</button>}
           {resetStep === 1 && (

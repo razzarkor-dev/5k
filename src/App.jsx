@@ -17,6 +17,7 @@ import { getToday } from './logic/dates.js';
 
 // Recharts is heavy: load the progress screen only when opened (still precached for offline).
 const Progress = lazy(() => import('./screens/Progress.jsx'));
+const KiloLab = lazy(() => import('./kilo/KiloLab.jsx')); // internal test page
 
 const NAV_SCREENS = ['today', 'nutrition', 'shopping', 'progress'];
 const BROWSE_KEY = '5k-browse-anyway';
@@ -56,6 +57,9 @@ export default function App() {
       break;
     case 'preview':
       screen = <Preview key={route.params[0]} workoutId={route.params[0]} today={today} data={data} history={history} />;
+      break;
+    case 'kilo-lab':
+      screen = <Suspense fallback={<p className="screen muted">טוען…</p>}><KiloLab /></Suspense>;
       break;
     case 'knee':
       screen = <Knee today={today} data={data} />;
